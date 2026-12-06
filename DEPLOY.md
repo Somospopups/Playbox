@@ -1,0 +1,46 @@
+# 🌐 DEPLOY — usar Playbox desde cualquier navegador
+
+El repo en GitHub guarda el código, pero para **abrirla en cualquier
+navegador** hace falta un host que corra el servidor Node (salas WebSocket,
+QR, emulador). El más fácil y gratis: **Render**.
+
+## Render (gratis) — pasos
+
+1. **Publicá el código primero** con `PUBLICAR.bat` (ver `PUBLICAR_CAMBIOS.md`).
+2. Entrá a [render.com](https://render.com) con tu cuenta de GitHub.
+3. **New → Web Service** → conectá el repo `Somospopups/Playbox`.
+4. Render detecta `render.yaml`; si no, completá a mano:
+   - **Name:** `playbox`
+   - **Runtime:** Node
+   - **Build Command:** `npm ci`
+   - **Start Command:** `npm start`
+   - **Plan:** Free
+5. **Create Web Service** y esperar el primer deploy (unos minutos).
+6. Te queda una URL tipo `https://playbox-xxxx.onrender.com` — **esa es la
+   consola**: abrila en la PC/TV y escaneá el QR desde los celulares.
+
+## Detalles a tener en cuenta
+
+- **Se duerme con inactividad:** el plan gratis duerme la instancia tras un
+  rato sin visitas; al abrirla tarda ~30–50 s en despertar (aparece cargando
+  y después anda normal).
+- **HTTPS + WSS** funcionan directo (el launcher detecta `https:` y usa `wss:`).
+- Cada push a `main` (o sea, cada `PUBLICAR.bat`) **re-despliega solo**.
+- El `PORT` lo inyecta Render; `server.js` ya lo respeta
+  (`process.env.PORT || 3000`).
+
+## Alternativas
+
+Cualquier host con Node 18+ y soporte de WebSockets sirve: un VPS propio,
+Railway, Fly.io, etc. El comando es siempre `npm ci && npm start`.
+
+## Chequeo post-deploy
+
+1. Abrí la URL en la PC → debe verse el arranque de NEXO.
+2. Tocá **SALA** (o `Q`) → aparece el QR.
+3. Escanealo con el celular → el mando se conecta y aparece el contador 🎮.
+4. Sunset Riders → Jugar (con tu `ssriders.zip` subido al host, si querés
+   jugarlo en la nube — en local sólo hace falta en `roms/`).
+
+> Para subir el ROM al host: en Render se puede hacer con un disco
+> persistente o dejándolo sólo en uso local. **Nunca lo subas al repo de GitHub.**

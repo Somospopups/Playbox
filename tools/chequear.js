@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+/* NEXO/Playbox — chequeos previos a publicar (npm test)
+   Sale con código != 0 si algo falla. No necesita red. */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { execSync } = require('child_process');
+
+const root = path.join(__dirname, '..');
+let fallos = 0;
+const ok = (m) => console.log('  ✓ ' + m);
+const mal = (m) => { console.error('  ✗ ' + m); fallos++; };
+
+function check(nombre, fn) {
+  console.log('\n' + nombre);
+  try { fn(); } catch (e) { mal(e.message || String(e)); }
+}
+
+/* 1. sintaxis de todos los JS propios */
+check('Sintaxis JavaScript', () => {
+  const archivos = [
+    'server.js',
+    'test-ws.js',
+    'tools/chequear.js',
+    'public/js/app.js',
+    'public/js/game.js',
+    'public/js/games.js',
+  ];
+  for (const f of archivos) {
+    execSync(`node --check "${path.join(root, f)}"`, { stdio: 'pipe' });
+    ok(f);
+  }
+});
+
+/* 2. la versión de index.html y la de app.js tienen que coincidir */
+check('Versión del build (vNNN)', () => {
+  const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
+  const js = fs.readFileSync(path.join(root, 'public/js/app.js'), 'utf8');
+  const meta = (html.match(/name="pb-build"\s+content="(v\d+)"/) || [])[1];
+  const ver = (js.match(/PB_VERSION\s*=\s*'(v\d+)/) || [])[1];
+  if (!meta) throw new Error('falta <meta name="pb-build"> en index.html');
+  if (!ver) throw new Error('falta PB_VERSION en public/js/app.js');
+  if (meta !== ver) throw new Error(`no coinciden: index.html=${meta} vs app.js=${ver}`);
+  ok(`ambos dicen ${meta}`);
+});
+
+/* 3. los ROMs nunca se suben al repo */
+check('ROMs fuera de git', () => {
+  const salidas = execSync('git check-ignore -v roms/ssriders.zip || true', { cwd: root, encoding: 'utf8' });
+  if (!/roms\/\*\.zip/.test(salidas)) throw new Error('roms/*.zip NO está en .gitignore');
+  ok('roms/*.zip ignorado por .gitignore');
+  const trackeados = execSync('git ls-files "*.zip" "*.7z"', { cwd: root, encoding: 'utf8' }).trim();
+  if (trackeados) throw new Error('hay ROMs trackeadas por git: ' + trackeados);
+  ok('ningún .zip/.7z trackeado');
+});
+
+/* 4. piezas clave del emulador presentes */
+check('Piezas del emulador', () => {
+  const piezas = [
+    'public/emulatorjs-cores/stable/data/cores/fbneo-wasm.data',
+    'public/compression/extract7z.js',
+    'roms/README.txt',
+  ];
+  for (const p of piezas) {
+    if (!fs.existsSync(path.join(root, p))) throw new Error('falta ' + p);
+    ok(p);
+  }
+});
+
+/* 5. package.json saneable para el deploy */
+check('package.json', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  if (!pkg.scripts || !pkg.scripts.start) throw new Error('falta script "start"');
+  if (!pkg.scripts.test) throw new Error('falta script "test"');
+  ok('scripts start y test presentes');
+});
+
+/* 6. nada raro staged si hay repo */
+check('git status limpio de ROMs', () => {
+  try {
+    const staged = execSync('git diff --cached --name-only', { cwd: root, encoding: 'utf8' }).trim();
+    const malos = staged.split('\n').filter((f) => /\.(zip|7z)$/i.test(f));
+    if (malos.length) throw new Error('staged con ROMs: ' + malos.join(', '));
+    ok('staged sin ROMs');
+  } catch (e) {
+    if (/staged con ROMs/.test(e.message)) throw e;
+    ok('sin staged (ok)');
+  }
+});
+
+console.log('\n' + (fallos ? `FALLÓ: ${fallos} chequeo(s)` : 'TODO OK ✓'));
+process.exit(fallos ? 1 : 0);

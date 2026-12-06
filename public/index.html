@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07080f">
+  <meta name="color-scheme" content="dark">
+  <meta name="pb-build" content="v001">
+  <title>NEXO — tu consola en el navegador</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307080f'/%3E%3Cpath d='M32 10 L52 32 L32 54 L12 32 Z' fill='none' stroke='%237c5cff' stroke-width='6' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%2300e5a0'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"></div>
+
+  <!-- Arranque -->
+  <div id="boot" class="boot">
+    <div class="boot-inner">
+      <div class="boot-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="72" height="72"><path d="M32 8 L54 32 L32 56 L10 32 Z" fill="none" stroke="url(#g1)" stroke-width="5" stroke-linejoin="round"/><circle cx="32" cy="32" r="6" fill="#00e5a0"/><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#00e5a0"/></linearGradient></defs></svg>
+      </div>
+      <div class="boot-logo">NEXO</div>
+      <div class="boot-sub">tu consola, en cualquier pantalla</div>
+      <div class="boot-bar"><span></span></div>
+    </div>
+  </div>
+
+  <div id="app" class="app">
+    <!-- Barra superior -->
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">◈</span> NEXO</div>
+      <div class="status">
+        <button id="roomChip" class="chip chip-room" title="Conectar mando (Q)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg>
+          SALA <b id="roomLabel">·····</b>
+        </button>
+        <div id="ctrlChip" class="chip chip-ctrl" title="Mandos conectados">
+          <span class="ctrl-icon" aria-hidden="true">🎮</span><b id="ctrlCount">0</b>
+        </div>
+        <div class="chip chip-clock"><time id="clock">--:--</time></div>
+        <button id="gearChip" class="chip chip-gear" title="Ajustes (P)" aria-label="Ajustes">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.33-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Home -->
+    <main id="home" class="home" aria-label="Biblioteca"></main>
+
+    <!-- Detalle de juego -->
+    <section id="detail" class="detail" hidden aria-label="Detalle del juego">
+      <div class="detail-bg" id="detailBg" aria-hidden="true"></div>
+      <button class="btn ghost back-btn" id="btnBack">← <span>Volver</span></button>
+      <div class="detail-inner">
+        <div class="detail-cover-wrap">
+          <div class="detail-cover" id="detailCoverWrap">
+            <img id="detailCover" alt="">
+          </div>
+        </div>
+        <div class="detail-info">
+          <div class="detail-tags" id="detailTags"></div>
+          <h1 id="detailTitle"></h1>
+          <p id="detailDesc"></p>
+          <div class="detail-stats" id="detailStats"></div>
+          <div class="detail-actions" id="detailActions">
+            <button class="btn primary" data-act="play">▶&nbsp; Jugar</button>
+            <button class="btn ghost" data-act="fav" id="btnFav">♡&nbsp; Favorito</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Conectar mando -->
+    <div id="pair" class="modal" hidden aria-label="Conectar mando">
+      <div class="modal-card" role="dialog" aria-modal="true">
+        <header class="modal-head">
+          <h2><span class="dot-live"></span> Conectar mando</h2>
+          <button class="icon-btn" id="pairClose" aria-label="Cerrar">✕</button>
+        </header>
+        <div class="pair-grid">
+          <div class="pair-info">
+            <ol class="steps">
+              <li>Abre la <b>cámara</b> de tu celular</li>
+              <li>Escanea el <b>QR</b> de al lado</li>
+              <li>Toca el enlace: ¡tu celular ya es mando!</li>
+            </ol>
+            <div class="code-block">
+              <span class="label">O ingresa el código a mano</span>
+              <div class="room-code" id="roomCode">· · · · ·</div>
+            </div>
+            <div class="url-block">
+              <span class="label">Enlace directo</span>
+              <div class="url-row">
+                <code id="pairUrl">…</code>
+                <button class="btn mini" id="btnCopy">Copiar</button>
+              </div>
+            </div>
+          </div>
+          <div class="pair-qr">
+            <div class="qr-frame">
+              <div class="qr-skeleton" id="qrSkeleton"></div>
+              <img id="qrImg" alt="Código QR para emparejar el mando">
+            </div>
+            <div class="qr-status" id="qrStatus"><span class="pulse"></span> Esperando mandos…</div>
+            <ul class="ctrl-list" id="ctrlList"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ajustes -->
+    <div id="settings" class="modal" hidden aria-label="Ajustes">
+      <div class="modal-card modal-sm" role="dialog" aria-modal="true">
+        <header class="modal-head">
+          <h2>Ajustes</h2>
+          <button class="icon-btn" id="setClose" aria-label="Cerrar">✕</button>
+        </header>
+        <ul class="set-list">
+          <li class="set-item" data-set="sound">
+            <div><b>Sonidos de la interfaz</b><span>Clics y confirmaciones al navegar</span></div>
+            <button class="switch" id="swSound" role="switch" aria-checked="true" aria-label="Sonido"><i></i></button>
+          </li>
+          <li class="set-item" data-set="wipe">
+            <div><b>Borrar favoritos</b><span>Deja la biblioteca como al inicio</span></div>
+            <button class="btn mini danger" id="btnWipe">Borrar</button>
+          </li>
+          <li class="set-item static">
+            <div><b id="aboutVersion">NEXO</b><span>Consola web · mandos por QR · uso personal</span></div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Juego (emulador) -->
+    <section id="gameView" class="game-view" hidden aria-label="Juego">
+      <div class="game-top">
+        <button class="btn ghost game-exit" id="gameExit">✕&nbsp; Salir</button>
+        <div class="game-name" id="gameName">Juego</div>
+        <div class="game-chips" id="gameChips"></div>
+      </div>
+      <div class="game-stage">
+        <div class="game-frame" id="gameFrame">
+          <canvas id="emuCanvas" width="320" height="224"></canvas>
+          <div class="game-overlay" id="gameOverlay">
+            <div class="ring" aria-hidden="true"></div>
+            <div class="game-overlay-title" id="gameOverlayTitle">Cargando…</div>
+            <div class="game-overlay-sub" id="gameOverlaySub" hidden></div>
+            <div class="game-overlay-btns">
+              <button class="btn primary" id="gameRetry" hidden>↻ Reintentar</button>
+              <button class="btn ghost" id="gameAltCore" hidden>Probar con MAME 2003+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="game-legend" id="gameLegend">
+        <span><kbd>A</kbd> Disparar</span>
+        <span><kbd>B</kbd> Saltar</span>
+        <span><kbd>Select</kbd> Moneda</span>
+        <span><kbd>Start</kbd> Empezar</span>
+        <span><kbd>Esc</kbd> Salir</span>
+      </div>
+    </section>
+
+    <!-- Cargando juego -->
+    <div id="loader" class="loader" hidden>
+      <div class="ring" aria-hidden="true"></div>
+      <div class="loader-title" id="loaderTitle"></div>
+      <div class="loader-sub">Preparando la experiencia…</div>
+    </div>
+
+    <!-- Barra de ayuda -->
+    <footer class="hintbar" aria-hidden="true">
+      <span class="hint"><kbd>←→</kbd><kbd>↑↓</kbd> Navegar</span>
+      <span class="hint"><kbd>Enter</kbd> Aceptar</span>
+      <span class="hint"><kbd>Esc</kbd> Volver</span>
+      <span class="hint"><kbd>Q</kbd> Mandos</span>
+      <span class="hint gamepad-hint">🎮 También: mando físico o celular</span>
+    </footer>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+  </div>
+
+  <noscript><div class="noscript">NEXO necesita JavaScript para arrancar.</div></noscript>
+
+  <script src="js/games.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

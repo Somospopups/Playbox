@@ -1,0 +1,16 @@
+# dependencias
+node_modules/
+
+# ROMs personales — NUNCA se suben
+roms/*.zip
+roms/*.7z
+roms/*.bin
+roms/*.rom
+
+# entorno / sistema
+.env
+*.log
+.DS_Store
+
+# archivos locales de prueba
+test-output/

@@ -1,0 +1,191 @@
+/* ============================================================
+   NEXO — runtime de juegos emulados (RetroKit + FBNeo/MAME)
+   window.NexoGame.start(game) / .exit() / .setButton(player, btn, down)
+   ============================================================ */
+window.NexoGame = (function () {
+  'use strict';
+
+  // Botón del mando (celular) → StandardButton de RetroKit
+  // ACTION_RIGHT = RetroPad A (disparo) · ACTION_DOWN = RetroPad B (salto)
+  const BTN_MAP = {
+    up: 'DPAD_UP',
+    down: 'DPAD_DOWN',
+    left: 'DPAD_LEFT',
+    right: 'DPAD_RIGHT',
+    confirm: 'ACTION_RIGHT',
+    back: 'ACTION_DOWN',
+    start: 'START',
+    select: 'SELECT', // SELECT = moneda en cores de arcade
+  };
+
+  let emu = null;
+  let running = false;
+  let currentGame = null;
+  let currentCore = null;
+  let destroyed = false;
+
+  const $ = (s) => document.querySelector(s);
+
+  function overlay(show, opts = {}) {
+    const el = $('#gameOverlay');
+    if (!show) { el.hidden = true; return; }
+    el.hidden = false;
+    $('#gameOverlayTitle').textContent = opts.title || 'Cargando…';
+    $('#gameOverlaySub').textContent = opts.sub || '';
+    $('#gameOverlaySub').hidden = !opts.sub;
+    const retry = $('#gameRetry');
+    const alt = $('#gameAltCore');
+    retry.hidden = !opts.retry;
+    alt.hidden = !opts.alt;
+    const ring = el.querySelector('.ring');
+    if (ring) ring.hidden = !!opts.error;
+  }
+
+  async function importRetroKit() {
+    const mod = await import('/vendor/retrokit/retrokit.js');
+    return mod.RetroKit || mod.default;
+  }
+
+  async function start(game, opts = {}) {
+    if (running) await exit();
+    destroyed = false;
+    currentGame = game;
+    currentCore = (opts.core) || (game.emulator && game.emulator.core) || 'fbneo';
+
+    overlay(true, { title: 'Cargando ' + game.title + '…', sub: 'Preparando el emulador' });
+
+    try {
+      const RetroKit = await importRetroKit();
+      if (destroyed) return;
+
+      const canvas = $('#emuCanvas');
+      emu = new RetroKit({
+        canvas,
+        preserveCanvas: true,
+        debug: false,
+        onLog: (msg, level) => {
+          if (level === 'error') console.warn('[emu]', msg);
+          else if (opts.onLog) opts.onLog(msg);
+          // mostrar progreso sutil en el overlay
+          const sub = $('#gameOverlaySub');
+          if (!sub.hidden && typeof msg === 'string' && msg.length < 90) sub.textContent = msg;
+        },
+      });
+
+      emu.on('error', (e) => {
+        if (destroyed) return;
+        console.error('[emu] error:', e);
+        const m = (e && e.message) || String(e || 'Error desconocido');
+        const looksLikeRom = /rom|missing|not found|crc|invalid|set/i.test(m);
+        overlay(true, {
+          error: true,
+          title: looksLikeRom ? 'El ROM no pasa la verificación' : 'El emulador falló',
+          sub: m.slice(0, 160) + (game.emulator && game.emulator.rom
+            ? ' — revisá que ' + game.emulator.rom + ' esté en la carpeta roms/'
+            : ''),
+          retry: true,
+          alt: !!(game.emulator && game.emulator.altCore && currentCore !== game.emulator.altCore),
+        });
+      });
+
+      emu.on('ready', () => {
+        if (destroyed) return;
+        running = true;
+        overlay(false);
+        try { emu.input && emu.input.autoAssignGamepads && emu.input.autoAssignGamepads(); } catch { /* ok */ }
+        try { emu.audio && emu.audio.unlockAudio && emu.audio.unlockAudio(); } catch { /* ok */ }
+        if (opts.onReady) opts.onReady();
+      });
+
+      // Traer el ROM desde nuestra carpeta
+      const romName = game.emulator.rom;
+      overlay(true, { title: 'Cargando ' + game.title + '…', sub: 'Descargando ' + romName });
+      const res = await fetch('/roms/' + encodeURIComponent(romName));
+      if (!res.ok) {
+        overlay(true, {
+          error: true,
+          title: 'Falta el ROM',
+          sub: 'Copiá "' + romName + '" a la carpeta roms/ del proyecto y volvé a intentar.',
+          retry: true,
+          alt: false,
+        });
+        return;
+      }
+      const romBytes = await res.arrayBuffer();
+      if (destroyed) return;
+
+      overlay(true, { title: 'Cargando ' + game.title + '…', sub: 'Arrancando ' + currentCore });
+      await emu.load(romBytes, {
+        fileName: romName,
+        system: (game.emulator && game.emulator.system) || 'arcade',
+        core: currentCore,
+      });
+      if (destroyed) return;
+
+      await emu.play();
+      // si 'ready' no llega en unos segundos, igual dejamos correr el overlay hasta el evento
+    } catch (err) {
+      if (destroyed) return;
+      console.error('[emu] fallo al iniciar:', err);
+      overlay(true, {
+        error: true,
+        title: 'No se pudo iniciar ' + currentCore,
+        sub: String(err && err.message || err).slice(0, 160),
+        retry: true,
+        alt: !!(game.emulator && game.emulator.altCore && currentCore !== game.emulator.altCore),
+      });
+    }
+  }
+
+  function setButton(player, btn, down) {
+    if (!emu || !running) return;
+    const std = BTN_MAP[btn];
+    if (!std) return;
+    try {
+      emu.input.player(player).sendButton(std, !!down);
+    } catch (err) {
+      console.warn('[emu] input:', err);
+    }
+  }
+
+  async function exit() {
+    destroyed = true;
+    running = false;
+    const e = emu;
+    emu = null;
+    currentGame = null;
+    overlay(false);
+    if (e) {
+      try { await e.destroy(); } catch { /* ok */ }
+    }
+    const canvas = $('#emuCanvas');
+    if (canvas) {
+      try {
+        const ctx = canvas.getContext('2d');
+        if (ctx) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      } catch { /* ok */ }
+    }
+  }
+
+  async function retry(coreOverride) {
+    const g = currentGame;
+    if (!g) return;
+    const core = coreOverride || currentCore;
+    // destruir lo anterior sin perder el juego actual
+    destroyed = true;
+    const e = emu;
+    emu = null;
+    running = false;
+    if (e) { try { await e.destroy(); } catch { /* ok */ } }
+    await start(g, { core });
+  }
+
+  return {
+    start,
+    exit,
+    setButton,
+    retry,
+    get running() { return running; },
+    get core() { return currentCore; },
+  };
+})();

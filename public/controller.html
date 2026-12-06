@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0b12">
+<meta name="color-scheme" content="dark">
+<title>NEXO · Mando</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0b12'/%3E%3Cpath d='M32 10 L52 32 L32 54 L12 32 Z' fill='none' stroke='%237c5cff' stroke-width='6'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%2300e5a0'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0a0b12; --ink: #eef1ff; --muted: #8f97bd;
+    --acc: #7c5cff; --acc2: #00e5a0; --hot: #ff3d81;
+    --glass: rgba(255,255,255,0.07); --stroke: rgba(255,255,255,0.13);
+    --font: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%; overflow: hidden; overscroll-behavior: none;
+    background: var(--bg); color: var(--ink); font-family: var(--font);
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  body {
+    background:
+      radial-gradient(60% 40% at 20% 0%, rgba(124,92,255,0.28), transparent 70%),
+      radial-gradient(50% 40% at 90% 100%, rgba(0,229,160,0.18), transparent 70%),
+      var(--bg);
+  }
+  button { font-family: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: none; }
+
+  .wrap { height: 100%; display: flex; flex-direction: column; padding: calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom)); gap: 8px; }
+
+  /* header */
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; position: relative; z-index: 5; }
+  .brand { font-weight: 800; letter-spacing: 0.3em; font-size: 13px; display: flex; align-items: center; gap: 7px; }
+  .brand i { color: var(--acc); font-style: normal; }
+
+  /* badge de jugador asignado */
+  .player-badge {
+    position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px;
+    background: linear-gradient(100deg, rgba(124,92,255,0.35), rgba(0,229,160,0.3));
+    border: 1px solid rgba(255,255,255,0.28);
+    border-radius: 999px; padding: 8px 16px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.45), 0 0 24px rgba(124,92,255,0.4);
+    backdrop-filter: blur(10px);
+    animation: badgeIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+    z-index: 6; max-width: 94vw;
+  }
+  @keyframes badgeIn { from { opacity: 0; transform: translateX(-50%) translateY(-10px) scale(0.85); } }
+  .pb-num {
+    font-size: 22px; font-weight: 900; color: #0a0b12;
+    background: linear-gradient(120deg, #fff, var(--acc2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 10px rgba(0,229,160,0.7));
+    min-width: 26px; text-align: center;
+  }
+  .pb-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+  .pb-label { font-size: 10px; letter-spacing: 0.28em; color: rgba(255,255,255,0.75); text-transform: uppercase; }
+  .pb-game { font-size: 13px; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player-badge[hidden] { display: none !important; }
+  .status {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 11.5px; letter-spacing: 0.1em; color: var(--muted);
+    background: var(--glass); border: 1px solid var(--stroke);
+    padding: 6px 11px; border-radius: 999px;
+  }
+  .status b { color: var(--acc2); letter-spacing: 0.18em; font-weight: 800; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #f44; box-shadow: 0 0 8px #f44; }
+  .dot.on { background: var(--acc2); box-shadow: 0 0 8px var(--acc2); animation: blink 1.6s infinite; }
+  @keyframes blink { 50% { opacity: 0.4; } }
+  .ping { font-variant-numeric: tabular-nums; min-width: 46px; text-align: right; }
+
+  /* pantalla de espera */
+  .wait {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; text-align: center; padding: 20px;
+  }
+  .wait h1 { font-size: 22px; font-weight: 800; letter-spacing: 0.06em; }
+  .wait p { color: var(--muted); font-size: 14px; line-height: 1.55; max-width: 34ch; }
+  .code-entry { display: flex; gap: 8px; margin-top: 6px; }
+  .code-entry input {
+    width: 150px; font-size: 26px; font-weight: 800; text-align: center; letter-spacing: 0.3em;
+    text-transform: uppercase; color: var(--acc2);
+    background: rgba(0,0,0,0.4); border: 1px solid var(--stroke); border-radius: 14px;
+    padding: 12px 8px 12px 16px; outline: none; font-family: inherit;
+  }
+  .code-entry input:focus { border-color: var(--acc2); box-shadow: 0 0 0 3px rgba(0,229,160,0.2); }
+  .btn-main {
+    background: linear-gradient(100deg, var(--acc), var(--acc2)); color: #0a0b12;
+    font-weight: 800; font-size: 15px; padding: 13px 24px; border-radius: 14px;
+    box-shadow: 0 10px 26px rgba(124,92,255,0.4);
+  }
+  .btn-main:active { transform: scale(0.97); }
+  .err-msg { color: #ff8fa3; font-size: 13.5px; min-height: 18px; }
+  .spinner { width: 46px; height: 46px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.12); border-top-color: var(--acc2); animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* pad */
+  .pad { flex: 1; min-height: 0; display: none; flex-direction: column; }
+  .pad.ready { display: flex; }
+  .pad-top { display: flex; justify-content: center; padding: 4px 0 2px; }
+  .hint { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .controls {
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: 1fr 1fr;
+    align-items: center; gap: 10px;
+    padding: 6px 2px;
+  }
+
+  /* cruz */
+  .dpad-zone { display: grid; place-items: center; }
+  .dpad {
+    position: relative;
+    width: min(74vw, 46vh, 300px); aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 42%, rgba(255,255,255,0.1), rgba(255,255,255,0.04) 60%, rgba(0,0,0,0.3));
+    border: 1px solid var(--stroke);
+    box-shadow: inset 0 2px 18px rgba(0,0,0,0.5), 0 14px 40px rgba(0,0,0,0.4);
+    touch-action: none;
+  }
+  .dir {
+    position: absolute; display: grid; place-items: center;
+    color: rgba(255,255,255,0.65); font-size: 20px; font-weight: 800;
+    transition: transform 0.08s ease, color 0.08s, background 0.08s;
+    border-radius: 12px;
+  }
+  .dir.up    { top: 6%;   left: 26%; width: 48%; height: 30%; }
+  .dir.down  { bottom: 6%;left: 26%; width: 48%; height: 30%; }
+  .dir.left  { left: 6%;  top: 26%;  width: 30%; height: 48%; }
+  .dir.right { right: 6%; top: 26%;  width: 30%; height: 48%; }
+  .dir::after {
+    content: ""; position: absolute; inset: 18%;
+    background: currentColor; opacity: 0.9;
+    clip-path: polygon(50% 12%, 86% 78%, 50% 62%, 14% 78%); /* triángulo */
+  }
+  .dir.left::after  { transform: rotate(-90deg); }
+  .dir.right::after { transform: rotate(90deg); }
+  .dir.down::after  { transform: rotate(180deg); }
+  .dir.active { color: #fff; background: rgba(124,92,255,0.35); transform: scale(0.95); box-shadow: 0 0 24px rgba(124,92,255,0.5); }
+
+  /* botones A/B */
+  .ab-zone { display: grid; place-items: center; position: relative; }
+  .ab {
+    position: relative;
+    width: min(74vw, 46vh, 300px); aspect-ratio: 1;
+  }
+  .face {
+    position: absolute; width: 42%; aspect-ratio: 1; border-radius: 50%;
+    display: grid; place-items: center;
+    font-weight: 800; font-size: clamp(22px, 6vw, 30px); color: #0a0b12;
+    border: 2px solid rgba(255,255,255,0.35);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45), inset 0 -4px 12px rgba(0,0,0,0.25);
+    transition: transform 0.08s ease, filter 0.08s;
+  }
+  .face:active, .face.active { transform: scale(0.93); filter: brightness(1.25); }
+  .face.a { right: 4%; top: 16%; background: radial-gradient(circle at 35% 30%, #7dffd4, var(--acc2) 70%); }
+  .face.b { left: 10%; bottom: 14%; background: radial-gradient(circle at 35% 30%, #ff9fb8, var(--hot) 70%); }
+
+  /* botones sistema */
+  .sys { display: flex; justify-content: center; gap: 14px; padding-top: 4px; }
+  .sys button {
+    font-size: 11px; letter-spacing: 0.14em; font-weight: 700; text-transform: uppercase;
+    color: var(--muted); background: var(--glass); border: 1px solid var(--stroke);
+    padding: 11px 20px; border-radius: 999px; transition: transform 0.08s, background 0.1s;
+  }
+  .sys button:active, .sys button.active { background: rgba(124,92,255,0.3); color: #fff; transform: scale(0.95); }
+
+  /* vibrate toggle */
+  .vib {
+    font-size: 10.5px; color: var(--muted); text-align: center; letter-spacing: 0.06em;
+    padding-top: 2px;
+  }
+  .vib button { color: var(--acc2); font-weight: 700; letter-spacing: 0.06em; font-size: 10.5px; text-transform: uppercase; }
+
+  @media (max-height: 420px) and (orientation: landscape) {
+    .controls { grid-template-columns: 1fr 1fr; padding: 0; }
+    .dpad, .ab { width: min(40vw, 78vh, 230px); }
+    .pad-top, .vib, .hint { display: none; }
+    .sys button { padding: 8px 14px; }
+  }
+  @media (min-height: 820px) {
+    .dpad, .ab { width: min(70vw, 330px); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><i>◈</i> NEXO</div>
+    <div class="player-badge" id="playerBadge" hidden>
+      <span class="pb-num" id="pbNum">1</span>
+      <span class="pb-text">
+        <span class="pb-label">Jugador</span>
+        <span class="pb-game" id="pbGame"></span>
+      </span>
+    </div>
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="statusText">Conectando…</span>
+      <b id="roomTag"></b>
+      <span class="ping" id="ping"></span>
+    </div>
+  </header>
+
+  <!-- espera / código manual -->
+  <div class="wait" id="wait">
+    <div class="spinner" id="spinner"></div>
+    <h1 id="waitTitle">Emparejando con la consola…</h1>
+    <p id="waitDesc">Abre la consola en la pantalla grande y escanea su QR. Si ya lo escaneaste, espera un momento.</p>
+    <div class="code-entry" id="codeEntry" hidden>
+      <input id="codeInput" maxlength="5" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+      <button class="btn-main" id="btnJoin">Conectar</button>
+    </div>
+    <div class="err-msg" id="errMsg"></div>
+    <button class="btn-main" id="btnRetry" hidden>Reintentar</button>
+  </div>
+
+  <!-- mando -->
+  <div class="pad" id="pad">
+    <div class="pad-top"><span class="hint">Desliza en la cruz · mantén para repetir</span></div>
+    <div class="controls">
+      <div class="dpad-zone">
+        <div class="dpad" id="dpad">
+          <div class="dir up" data-dir="up"></div>
+          <div class="dir down" data-dir="down"></div>
+          <div class="dir left" data-dir="left"></div>
+          <div class="dir right" data-dir="right"></div>
+        </div>
+      </div>
+      <div class="ab-zone">
+        <div class="ab">
+          <button class="face a" data-btn="confirm" aria-label="Aceptar">A</button>
+          <button class="face b" data-btn="back" aria-label="Volver">B</button>
+        </div>
+      </div>
+    </div>
+    <div class="sys">
+      <button data-btn="select" id="btnSelect">Select</button>
+      <button data-btn="start" id="btnStart">Start</button>
+    </div>
+    <div class="vib">Vibración: <button id="vibToggle">activada</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+
+  const params = new URLSearchParams(location.search);
+  let room = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+
+  let ws = null;
+  let retry = 0;
+  let timer = null;
+  let joined = false;
+  let terminal = false;          // error definitivo (kicked / room-closed)
+  let pingTimer = null;
+
+  let vibration = localStorage.getItem('nexo.vib') !== '0';
+
+  /* ---------- feedback ---------- */
+  let actx = null;
+  function blip(freq, dur, vol) {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const t0 = actx.currentTime;
+      const o = actx.createOscillator();
+      const g = actx.createGain();
+      o.type = 'square'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol || 0.04, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch {}
+  }
+  function feedback(kind) {
+    if (vibration && navigator.vibrate) navigator.vibrate(kind === 'confirm' ? 18 : 10);
+    blip(kind === 'confirm' ? 780 : kind === 'back' ? 320 : 560, 0.05, 0.035);
+  }
+
+  /* ---------- UI espera ---------- */
+  function showWait(opts = {}) {
+    $('#pad').classList.remove('ready');
+    $('#wait').hidden = false;
+    $('#spinner').hidden = !opts.spin;
+    $('#waitTitle').textContent = opts.title || 'Emparejando con la consola…';
+    $('#waitDesc').textContent = opts.desc || 'Abre la consola en la pantalla grande y escanea su QR.';
+    $('#codeEntry').hidden = !opts.code;
+    $('#errMsg').textContent = opts.err || '';
+    $('#btnRetry').hidden = !opts.retry;
+    if (opts.code) setTimeout(() => $('#codeInput').focus(), 50);
+  }
+
+  function showPad() {
+    $('#wait').hidden = true;
+    $('#pad').classList.add('ready');
+    $('#roomTag').textContent = room;
+    startPing();
+  }
+
+  function setStatus(on, text) {
+    $('#dot').classList.toggle('on', on);
+    $('#statusText').textContent = text;
+  }
+
+  function terminalError(msg) {
+    terminal = true;
+    joined = false;
+    clearInterval(pingTimer);
+    setStatus(false, 'Desconectado');
+    showWait({ title: 'Conexión perdida', desc: msg, retry: true });
+  }
+
+  /* ---------- WS ---------- */
+  function deviceName() {
+    const ua = navigator.userAgent;
+    if (/iPhone/.test(ua)) return 'iPhone';
+    if (/iPad/.test(ua)) return 'iPad';
+    if (/Android/.test(ua)) {
+      const m = ua.match(/;\s([^;]+)\sBuild\//);
+      return (m && m[1].trim()) || 'Android';
+    }
+    if (/Macintosh/.test(ua)) return 'Mac';
+    if (/Windows/.test(ua)) return 'PC Windows';
+    if (/Linux/.test(ua)) return 'Linux';
+    return 'Celular';
+  }
+
+  function send(obj) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+  }
+
+  function connect() {
+    if (!room) { showWait({ code: true, title: 'Ingresa el código de la consola', desc: 'Míralo en la pantalla grande, dentro de “Conectar mando”.', spin: false }); return; }
+    terminal = false;
+    showWait({ spin: true });
+    setStatus(false, 'Conectando…');
+
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    try { ws = new WebSocket(proto + '//' + location.host + '/ws'); }
+    catch { failConnection(); return; }
+
+    ws.onopen = () => {
+      retry = 0;
+      send({ t: 'hello', role: 'controller', room, name: deviceName() });
+    };
+    ws.onmessage = (ev) => {
+      let msg; try { msg = JSON.parse(ev.data); } catch { return; }
+      onMsg(msg);
+    };
+    ws.onclose = () => {
+      clearInterval(pingTimer);
+      if (terminal) return;
+      if (joined) {
+        // perdida temporal: reintentar
+        joined = false;
+        setStatus(false, 'Reconectando…');
+        showWait({ spin: true, title: 'Reconectando…', desc: 'Buscando a la consola de nuevo.' });
+      }
+      failConnection();
+    };
+    ws.onerror = () => {};
+  }
+
+  function failConnection() {
+    if (terminal) return;
+    const delay = Math.min(8000, 900 * 2 ** retry++);
+    clearTimeout(timer);
+    timer = setTimeout(connect, delay);
+  }
+
+  function onMsg(msg) {
+    switch (msg.t) {
+      case 'joined':
+        if (msg.role !== 'controller') return;
+        joined = true;
+        setStatus(true, 'Conectado');
+        showPad();
+        break;
+      case 'input':
+        break;
+      case 'kicked':
+        terminal = true;
+        setStatus(false, 'Expulsado');
+        showWait({ title: 'Mando desconectado', desc: 'La consola te desconectó. Escanea el QR otra vez para volver.', retry: false, code: true });
+        break;
+      case 'room-closed':
+        terminalError('La consola cerró la sala. Escanea el QR de nuevo cuando la consola esté abierta.');
+        break;
+      case 'console-left':
+        setStatus(false, 'Consola ausente');
+        break;
+      case 'error': {
+        const map = {
+          'no-room': 'Ese código no existe. Revisalo en la consola.',
+          'bad-code': 'Código inválido (5 caracteres).',
+          'full': 'Esta sala ya tiene todos los mandos posibles.',
+          'no-console': 'La consola no está en línea. Esperá un momento.',
+        };
+        const m = map[msg.code] || 'No se pudo conectar.';
+        terminal = true;
+        setStatus(false, 'Error');
+        showWait({ title: 'No se pudo conectar', desc: m, retry: true, code: true });
+        break;
+      }
+      case 'assigned': {
+        // la consola nos dio un jugador (1..4)
+        const badge = $('#playerBadge');
+        $('#pbNum').textContent = String(msg.player || 1);
+        $('#pbGame').textContent = msg.game || '';
+        badge.hidden = false;
+        const labels = msg.labels || {};
+        $('#btnSelect').textContent = labels.select || 'Select';
+        $('#btnStart').textContent = labels.start || 'Start';
+        if (vibration && navigator.vibrate) navigator.vibrate([30, 40, 30]);
+        blip(880, 0.08, 0.05);
+        setTimeout(() => blip(1180, 0.1, 0.05), 90);
+        break;
+      }
+      case 'unassigned': {
+        $('#playerBadge').hidden = true;
+        $('#btnSelect').textContent = 'Select';
+        $('#btnStart').textContent = 'Start';
+        break;
+      }
+      case 'pong':
+        if (msg.ts) $('#ping').textContent = (Date.now() - msg.ts) + ' ms';
+        break;
+    }
+  }
+
+  function startPing() {
+    clearInterval(pingTimer);
+    pingTimer = setInterval(() => send({ t: 'ping', ts: Date.now() }), 4000);
+    send({ t: 'ping', ts: Date.now() });
+  }
+
+  /* ---------- envío de input ---------- */
+  function sendInput(btn, phase) {
+    send({ t: 'input', btn, phase });
+  }
+
+  /* ---------- D-pad con deslizamiento ---------- */
+  const dpad = $('#dpad');
+  const dirs = [...dpad.querySelectorAll('.dir')];
+  let activePointer = null;
+  let curDir = null;
+  let repeatTimer = null;
+
+  function dirFromPoint(x, y) {
+    const r = dpad.getBoundingClientRect();
+    const dx = (x - r.left - r.width / 2) / (r.width / 2);
+    const dy = (y - r.top - r.height / 2) / (r.height / 2);
+    if (Math.abs(dx) < 0.18 && Math.abs(dy) < 0.18) return null;   // centro muerto
+    if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left';
+    return dy > 0 ? 'down' : 'up';
+  }
+
+  function setDir(dir) {
+    if (dir === curDir) return;
+    if (curDir) {
+      sendInput(curDir, 'up');
+      const el = dpad.querySelector(`.dir.${curDir}`);
+      if (el) el.classList.remove('active');
+      clearInterval(repeatTimer);
+    }
+    curDir = dir;
+    if (dir) {
+      sendInput(dir, 'down');
+      feedback('nav');
+      const el = dpad.querySelector(`.dir.${dir}`);
+      if (el) el.classList.add('active');
+      repeatTimer = setInterval(() => sendInput(dir, 'down'), 190);
+    }
+  }
+
+  dpad.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    activePointer = e.pointerId;
+    dpad.setPointerCapture(e.pointerId);
+    setDir(dirFromPoint(e.clientX, e.clientY));
+  });
+  dpad.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== activePointer) return;
+    setDir(dirFromPoint(e.clientX, e.clientY));
+  });
+  function releaseDpad(e) {
+    if (e.pointerId !== activePointer) return;
+    activePointer = null;
+    setDir(null);
+  }
+  dpad.addEventListener('pointerup', releaseDpad);
+  dpad.addEventListener('pointercancel', releaseDpad);
+
+  /* ---------- A / B / SYS ---------- */
+  document.querySelectorAll('[data-btn]').forEach((el) => {
+    const btn = el.dataset.btn;
+    const down = (e) => {
+      e.preventDefault();
+      el.classList.add('active');
+      sendInput(btn, 'down');
+      feedback(btn === 'confirm' ? 'confirm' : btn === 'back' ? 'back' : 'nav');
+      if (el.setPointerCapture && e.pointerId != null) { try { el.setPointerCapture(e.pointerId); } catch {} }
+    };
+    const up = (e) => {
+      if (!el.classList.contains('active')) return;
+      el.classList.remove('active');
+      sendInput(btn, 'up');
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerleave', up);
+  });
+
+  /* ---------- extras ---------- */
+  $('#vibToggle').addEventListener('click', () => {
+    vibration = !vibration;
+    localStorage.setItem('nexo.vib', vibration ? '1' : '0');
+    $('#vibToggle').textContent = vibration ? 'activada' : 'desactivada';
+    if (vibration && navigator.vibrate) navigator.vibrate(20);
+  });
+  $('#vibToggle').textContent = vibration ? 'activada' : 'desactivada';
+
+  function joinFromInput() {
+    const v = $('#codeInput').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+    if (v.length !== 5) {
+      $('#errMsg').textContent = 'El código tiene 5 caracteres.';
+      return;
+    }
+    room = v;
+    const url = new URL(location.href);
+    url.searchParams.set('room', room);
+    history.replaceState(null, '', url);
+    $('#errMsg').textContent = '';
+    terminal = false;
+    retry = 0;
+    connect();
+  }
+  $('#btnJoin').addEventListener('click', joinFromInput);
+  $('#codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinFromInput(); });
+  $('#btnRetry').addEventListener('click', () => { terminal = false; retry = 0; connect(); });
+
+  // evitar gestos del navegador
+  document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+  /* ---------- arranque ---------- */
+  if (room) connect();
+  else showWait({ code: true, spin: false, title: 'Ingresa el código de la consola', desc: 'Míralo en la pantalla grande, dentro de “Conectar mando”.' });
+})();
+</script>
+</body>
+</html>
