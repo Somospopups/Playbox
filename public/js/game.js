@@ -43,6 +43,17 @@ window.NexoGame = (function () {
 
   async function importRetroKit() {
     const mod = await import('/vendor/retrokit/retrokit.js');
+    // RetroKit registra fbneo y mame2003_plus DOS veces (familia emulatorjs y
+    // libretro) y gana la última: libretro, que busca /cores/*_libretro.js
+    // (no existen). Fuerzo la familia emulatorjs → usa nuestro bundle local
+    // en /emulatorjs-cores/ con fallback al CDN de EmulatorJS.
+    try {
+      const CoreRegistry = mod.CoreRegistry;
+      for (const id of ['fbneo', 'mame2003_plus']) {
+        const meta = CoreRegistry && CoreRegistry.getCore(id);
+        if (meta) meta.family = 'emulatorjs';
+      }
+    } catch { /* ok */ }
     return mod.RetroKit || mod.default;
   }
 
@@ -102,10 +113,13 @@ window.NexoGame = (function () {
       overlay(true, { title: 'Cargando ' + game.title + '…', sub: 'Descargando ' + romName });
       const res = await fetch('/roms/' + encodeURIComponent(romName));
       if (!res.ok) {
+        const enNube = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
         overlay(true, {
           error: true,
           title: 'Falta el ROM',
-          sub: 'Copiá "' + romName + '" a la carpeta roms/ del proyecto y volvé a intentar.',
+          sub: enNube
+            ? 'Este servidor no tiene "' + romName + '". Subilo desde ' + location.origin + '/subir (PIN en DEPLOY.md) y volvé a intentar.'
+            : 'Copiá "' + romName + '" a la carpeta roms/ del proyecto y volvé a intentar.',
           retry: true,
           alt: false,
         });

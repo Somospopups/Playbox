@@ -84,6 +84,30 @@ app.get('/api/games', (req, res) => {
   res.json({ games });
 });
 
+/* Subir un ROM a la nube (uso personal, con PIN) — ver DEPLOY.md */
+const ROM_PIN = process.env.ROM_PIN || 'nexo2026';
+app.get('/subir', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'subir.html'));
+});
+app.post('/api/rom-upload', express.raw({ type: () => true, limit: '40mb' }), (req, res) => {
+  const pin = String(req.headers['x-rom-pin'] || '');
+  if (pin !== ROM_PIN) return res.status(401).json({ error: 'PIN incorrecto' });
+  const rawName = String(req.query.name || '');
+  const name = path.basename(rawName);
+  if (name !== rawName || !/^[A-Za-z0-9][A-Za-z0-9._-]*\.(zip|7z)$/i.test(name)) {
+    return res.status(400).json({ error: 'Nombre inválido (usá .zip o .7z)' });
+  }
+  if (!req.body || req.body.length < 1024) {
+    return res.status(400).json({ error: 'Archivo vacío o demasiado chico' });
+  }
+  try {
+    fs.writeFileSync(path.join(ROMS_DIR, name), req.body);
+    res.json({ ok: true, name, size: req.body.length });
+  } catch (e) {
+    res.status(500).json({ error: 'No se pudo guardar el archivo' });
+  }
+});
+
 // Crear sala (la consola la pide al cargar)
 app.post('/api/room', (req, res) => {
   const code = makeCode();
@@ -123,9 +147,12 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, rooms: rooms.size });
 });
 
-// SPA fallback para rutas desconocidas (excepto API y WS)
+// SPA fallback: sólo rutas "de página" (sin extensión). Los archivos que no
+// existen (p.ej. /roms/ssriders.zip) tienen que caer en 404 de verdad — si no,
+// el launcher devuelve el HTML y el emulador recibe basura en vez de un 404.
 app.use((req, res, next) => {
   if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
+  if (req.path !== '/' && req.path.includes('.')) return next();
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 

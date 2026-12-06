@@ -39,8 +39,16 @@ Railway, Fly.io, etc. El comando es siempre `npm ci && npm start`.
 1. Abrí la URL en la PC → debe verse el arranque de NEXO.
 2. Tocá **SALA** (o `Q`) → aparece el QR.
 3. Escanealo con el celular → el mando se conecta y aparece el contador 🎮.
-4. Sunset Riders → Jugar (con tu `ssriders.zip` subido al host, si querés
-   jugarlo en la nube — en local sólo hace falta en `roms/`).
+4. Sunset Riders → Jugar (con tu `ssriders.zip` — ver abajo).
 
-> Para subir el ROM al host: en Render se puede hacer con un disco
-> persistente o dejándolo sólo en uso local. **Nunca lo subas al repo de GitHub.**
+## Subir el ROM a la nube (Sunset Riders en Render)
+
+El ROM **nunca va al repo**. Para jugarlo desde la nube:
+
+1. Entrá a `https://TU-SERVIDOR.onrender.com/subir`
+2. PIN: **`nexo2026`** (o el que defina la variable de entorno `ROM_PIN`)
+3. Elegí tu `ssriders.zip` → **Subir**
+4. Volvé a la consola → Sunset Riders → **Jugar**
+
+Ojo: el disco de Render Free es **efímero** — al re-desplegar (cada
+`PUBLICAR.bat`) se borra y hay que subirlo de nuevo (~5 segundos).
