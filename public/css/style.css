@@ -509,3 +509,45 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------------- QR flotante en el home ---------------- */
+.qr-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(60px + env(safe-area-inset-bottom));
+  z-index: 35;
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 16px 9px 9px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(22,25,44,0.93), rgba(10,12,22,0.96));
+  border: 1px solid rgba(255,255,255,0.16);
+  box-shadow: 0 18px 50px rgba(0,0,0,0.55), 0 0 30px rgba(124,92,255,0.28);
+  cursor: pointer; color: inherit; font-family: inherit; text-align: left;
+  animation: fabIn 0.4s ease;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+@keyframes fabIn { from { opacity: 0; transform: translateY(16px); } }
+.qr-fab:hover { transform: translateY(-3px); border-color: rgba(0,229,160,0.55); }
+.qr-fab img { width: 72px; height: 72px; border-radius: 10px; background: #fff; padding: 5px; display: block; }
+.qr-fab-info { display: flex; flex-direction: column; gap: 4px; }
+.qr-fab-info b { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.85); }
+.qr-fab-code { font-size: 15px; font-weight: 900; letter-spacing: 0.3em; color: var(--acc2); font-family: ui-monospace, monospace; }
+@media (max-width: 720px) {
+  .qr-fab-info { display: none; }
+  .qr-fab { padding: 8px; right: 10px; bottom: calc(52px + env(safe-area-inset-bottom)); }
+  .qr-fab img { width: 60px; height: 60px; }
+}
+
+/* ---------------- juego en pantalla completa ---------------- */
+html:fullscreen .game-legend,
+html:-webkit-full-screen .game-legend { display: none; }
+html:fullscreen .game-stage,
+html:-webkit-full-screen .game-stage { padding: 0; }
+html:fullscreen .game-frame,
+html:-webkit-full-screen .game-frame {
+  width: min(100vw, calc((100vh - 58px) * 1.34));
+  border-radius: 0;
+  box-shadow: none;
+}
+html:fullscreen .game-top,
+html:-webkit-full-screen .game-top { padding-top: 10px; padding-bottom: 10px; }

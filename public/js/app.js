@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v003 · 06/12/2026';
+  const PB_VERSION = 'v004 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -178,6 +178,7 @@
     updateFavBtn();
 
     state.screen = 'detail';
+    syncQrFab();
     detailEl.hidden = false;
     requestAnimationFrame(() => detailEl.classList.add('is-open'));
     updateDetailFocus();
@@ -189,6 +190,7 @@
     detailEl.classList.remove('is-open');
     setTimeout(() => { detailEl.hidden = true; }, 260);
     state.screen = 'home';
+    syncQrFab();
     state.detailId = null;
     moveFocus();
     sfx.back();
@@ -228,6 +230,28 @@
   }
 
   /* ---------------- modo juego (emulador) ---------------- */
+  function gameFs(on) {
+    try {
+      if (on) {
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
+          Promise.resolve(req.call(el, { navigationUI: 'hide' })).then(() => {
+            try {
+              if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock('landscape').catch(() => {});
+              }
+            } catch {}
+          }).catch(() => {});
+        }
+      } else {
+        try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch {}
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit && document.fullscreenElement) Promise.resolve(exit.call(document)).catch(() => {});
+      }
+    } catch {}
+  }
+
   const gameView = $('#gameView');
 
   function launchEmulatorGame(g) {
@@ -238,9 +262,11 @@
   function enterGameMode(g) {
     state.game = g;
     state.screen = 'game';
+    syncQrFab();
     state.playerOf.clear();
     $('#gameName').textContent = g.title;
     gameView.hidden = false;
+    gameFs(true);
     renderGameChips();
     assignPlayers();
 
@@ -302,12 +328,14 @@
     if (state.screen !== 'game' || exitingGame) return;
     exitingGame = true;
     const wasGame = state.game;
+    gameFs(false);
     gameView.hidden = true;
     try { await window.NexoGame.exit(); } catch { /* ok */ }
     sendWS({ t: 'to-controllers', msg: { t: 'unassigned' } });
     state.playerOf.clear();
     state.game = null;
     state.screen = 'detail'; // el detalle sigue abierto debajo
+    syncQrFab();
     updateDetailFocus();
     exitingGame = false;
     toast('Saliste de ' + (wasGame ? wasGame.title : 'juego'), 'info');
@@ -357,6 +385,7 @@
     if (state.screen === 'detail') closeDetailSilent();
     if (state.screen === 'settings') closeSettingsSilent();
     state.screen = 'pair';
+    syncQrFab();
     updateRoomUI();
     renderCtrlList();
     pairEl.hidden = false;
@@ -369,6 +398,7 @@
     pairEl.classList.remove('is-open');
     setTimeout(() => { pairEl.hidden = true; }, 250);
     state.screen = 'home';
+    syncQrFab();
     moveFocus();
     sfx.back();
   }
@@ -380,6 +410,11 @@
   function closeSettingsSilent() {
     settingsEl.classList.remove('is-open');
     settingsEl.hidden = true;
+  }
+
+  function syncQrFab() {
+    const fab = $('#qrFab');
+    fab.hidden = !(state.room && (state.screen === 'home' || state.screen === 'detail'));
   }
 
   function updateRoomUI() {
@@ -396,6 +431,10 @@
       $('#qrSkeleton').style.display = 'none';
     };
     img.src = '/api/qr?data=' + encodeURIComponent(url);
+    const fabImg = $('#qrFabImg');
+    if (fabImg) fabImg.src = img.src;
+    $('#qrFabCode').textContent = state.room;
+    syncQrFab();
   }
 
   function renderCtrlList() {
@@ -435,6 +474,7 @@
     if (state.screen === 'detail') closeDetailSilent();
     if (state.screen === 'pair') { pairEl.classList.remove('is-open'); pairEl.hidden = true; }
     state.screen = 'settings';
+    syncQrFab();
     state.setFocus = 0;
     syncSoundSwitch();
     updateSetFocus();
@@ -448,6 +488,7 @@
     settingsEl.classList.remove('is-open');
     setTimeout(() => { settingsEl.hidden = true; }, 250);
     state.screen = 'home';
+    syncQrFab();
     moveFocus();
     sfx.back();
   }
@@ -576,6 +617,7 @@
   });
 
   $('#roomChip').addEventListener('click', openPair);
+  $('#qrFab').addEventListener('click', openPair);
   $('#gearChip').addEventListener('click', openSettings);
   $('#pairClose').addEventListener('click', closePair);
   $('#setClose').addEventListener('click', closeSettings);
@@ -776,6 +818,7 @@
     $('#boot').classList.add('gone');
     setTimeout(() => { $('#boot').hidden = true; }, 600);
     state.screen = 'home';
+    syncQrFab();
     moveFocus(false);
   }
 
