@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a0b12">
 <meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>NEXO · Mando</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0b12'/%3E%3Cpath d='M32 10 L52 32 L32 54 L12 32 Z' fill='none' stroke='%237c5cff' stroke-width='6'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%2300e5a0'/%3E%3C/svg%3E">
 <style>
@@ -28,55 +30,79 @@
   }
   button { font-family: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: none; }
 
-  .wrap { height: 100%; display: flex; flex-direction: column; padding: calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom)); gap: 8px; }
+  .wrap {
+    height: 100vh; height: 100dvh;
+    display: flex; flex-direction: column;
+    padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    gap: 6px;
+  }
 
-  /* header */
-  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; position: relative; z-index: 5; }
-  .brand { font-weight: 800; letter-spacing: 0.3em; font-size: 13px; display: flex; align-items: center; gap: 7px; }
+  /* header compacto */
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: relative; z-index: 5; min-height: 34px; }
+  .brand { font-weight: 800; letter-spacing: 0.3em; font-size: 12px; display: flex; align-items: center; gap: 6px; opacity: 0.85; }
   .brand i { color: var(--acc); font-style: normal; }
 
-  /* badge de jugador asignado */
   .player-badge {
-    position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%);
-    display: flex; align-items: center; gap: 10px;
-    background: linear-gradient(100deg, rgba(124,92,255,0.35), rgba(0,229,160,0.3));
-    border: 1px solid rgba(255,255,255,0.28);
-    border-radius: 999px; padding: 8px 16px;
-    box-shadow: 0 8px 30px rgba(0,0,0,0.45), 0 0 24px rgba(124,92,255,0.4);
+    display: flex; align-items: center; gap: 8px;
+    background: linear-gradient(100deg, rgba(124,92,255,0.4), rgba(0,229,160,0.32));
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 999px; padding: 4px 13px;
+    box-shadow: 0 6px 22px rgba(0,0,0,0.4), 0 0 18px rgba(124,92,255,0.35);
     backdrop-filter: blur(10px);
     animation: badgeIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3);
-    z-index: 6; max-width: 94vw;
+    max-width: 46vw; min-width: 0;
   }
-  @keyframes badgeIn { from { opacity: 0; transform: translateX(-50%) translateY(-10px) scale(0.85); } }
+  @keyframes badgeIn { from { opacity: 0; transform: translateY(-8px) scale(0.85); } }
   .pb-num {
-    font-size: 22px; font-weight: 900; color: #0a0b12;
+    font-size: 18px; font-weight: 900;
     background: linear-gradient(120deg, #fff, var(--acc2));
     -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 0 10px rgba(0,229,160,0.7));
-    min-width: 26px; text-align: center;
+    filter: drop-shadow(0 0 8px rgba(0,229,160,0.7));
+    min-width: 22px; text-align: center;
   }
-  .pb-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
-  .pb-label { font-size: 10px; letter-spacing: 0.28em; color: rgba(255,255,255,0.75); text-transform: uppercase; }
-  .pb-game { font-size: 13px; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pb-text { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+  .pb-label { font-size: 8.5px; letter-spacing: 0.26em; color: rgba(255,255,255,0.75); text-transform: uppercase; }
+  .pb-game { font-size: 11.5px; font-weight: 800; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .player-badge[hidden] { display: none !important; }
+
+  .status-wrap { display: flex; align-items: center; gap: 6px; }
   .status {
-    display: flex; align-items: center; gap: 7px;
-    font-size: 11.5px; letter-spacing: 0.1em; color: var(--muted);
+    display: flex; align-items: center; gap: 6px;
+    font-size: 10.5px; letter-spacing: 0.08em; color: var(--muted);
     background: var(--glass); border: 1px solid var(--stroke);
-    padding: 6px 11px; border-radius: 999px;
+    padding: 5px 9px; border-radius: 999px;
   }
-  .status b { color: var(--acc2); letter-spacing: 0.18em; font-weight: 800; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: #f44; box-shadow: 0 0 8px #f44; }
+  .status b { color: var(--acc2); letter-spacing: 0.16em; font-weight: 800; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #f44; box-shadow: 0 0 8px #f44; }
   .dot.on { background: var(--acc2); box-shadow: 0 0 8px var(--acc2); animation: blink 1.6s infinite; }
   @keyframes blink { 50% { opacity: 0.4; } }
-  .ping { font-variant-numeric: tabular-nums; min-width: 46px; text-align: right; }
+  .ping { font-variant-numeric: tabular-nums; min-width: 42px; text-align: right; }
+
+  /* botón pantalla completa */
+  .fs-btn {
+    width: 34px; height: 34px; border-radius: 10px; flex: none;
+    display: grid; place-items: center; font-size: 16px; line-height: 1;
+    background: var(--glass); border: 1px solid var(--stroke); color: var(--ink);
+    transition: transform 0.1s, background 0.1s;
+  }
+  .fs-btn:active { transform: scale(0.92); background: rgba(124,92,255,0.35); }
+  body.fs .fs-btn { background: rgba(0,229,160,0.2); border-color: rgba(0,229,160,0.5); }
+
+  /* toast (avisos cortos) */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(10,11,18,0.94); border: 1px solid rgba(0,229,160,0.45);
+    color: var(--ink); font-size: 13px; line-height: 1.45; text-align: center;
+    padding: 11px 16px; border-radius: 14px; max-width: min(86vw, 420px);
+    box-shadow: 0 14px 40px rgba(0,0,0,0.6); opacity: 0; pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   /* pantalla de espera */
-  .wait {
-    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 18px; text-align: center; padding: 20px;
-  }
-  .wait h1 { font-size: 22px; font-weight: 800; letter-spacing: 0.06em; }
+  .wait { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 20px; }
+  .wait h1 { font-size: 21px; font-weight: 800; letter-spacing: 0.06em; }
   .wait p { color: var(--muted); font-size: 14px; line-height: 1.55; max-width: 34ch; }
   .code-entry { display: flex; gap: 8px; margin-top: 6px; }
   .code-entry input {
@@ -96,93 +122,139 @@
   .spinner { width: 46px; height: 46px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.12); border-top-color: var(--acc2); animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* pad */
+  /* mando */
   .pad { flex: 1; min-height: 0; display: none; flex-direction: column; }
   .pad.ready { display: flex; }
-  .pad-top { display: flex; justify-content: center; padding: 4px 0 2px; }
-  .hint { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
 
   .controls {
     flex: 1; min-height: 0;
-    display: grid; grid-template-columns: 1fr 1fr;
-    align-items: center; gap: 10px;
-    padding: 6px 2px;
+    display: grid; grid-template-columns: 1fr auto 1fr;
+    align-items: center; gap: clamp(6px, 2vw, 18px);
+    padding: 4px 0;
   }
 
-  /* cruz */
-  .dpad-zone { display: grid; place-items: center; }
+  /* ---- joystick ---- */
+  .dpad-zone { display: grid; place-items: center; min-width: 0; }
   .dpad {
     position: relative;
-    width: min(74vw, 46vh, 300px); aspect-ratio: 1;
+    width: min(74vw, 40vh, 320px); aspect-ratio: 1;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 42%, rgba(255,255,255,0.1), rgba(255,255,255,0.04) 60%, rgba(0,0,0,0.3));
-    border: 1px solid var(--stroke);
-    box-shadow: inset 0 2px 18px rgba(0,0,0,0.5), 0 14px 40px rgba(0,0,0,0.4);
+    background:
+      radial-gradient(circle at 50% 36%, rgba(255,255,255,0.10), rgba(255,255,255,0.035) 55%, rgba(0,0,0,0.38));
+    border: 2px solid rgba(255,255,255,0.16);
+    box-shadow:
+      inset 0 4px 22px rgba(0,0,0,0.55),
+      0 16px 44px rgba(0,0,0,0.45),
+      0 0 0 7px rgba(124,92,255,0.07);
     touch-action: none;
+  }
+  .dpad::before { /* aro interior */
+    content: ""; position: absolute; inset: 14%; border-radius: 50%;
+    border: 1px dashed rgba(255,255,255,0.14); pointer-events: none;
   }
   .dir {
     position: absolute; display: grid; place-items: center;
-    color: rgba(255,255,255,0.65); font-size: 20px; font-weight: 800;
-    transition: transform 0.08s ease, color 0.08s, background 0.08s;
-    border-radius: 12px;
+    color: rgba(255,255,255,0.4); font-size: 18px; font-weight: 800;
+    transition: color 0.08s, background 0.08s;
+    border-radius: 12px; pointer-events: none;
   }
-  .dir.up    { top: 6%;   left: 26%; width: 48%; height: 30%; }
-  .dir.down  { bottom: 6%;left: 26%; width: 48%; height: 30%; }
-  .dir.left  { left: 6%;  top: 26%;  width: 30%; height: 48%; }
-  .dir.right { right: 6%; top: 26%;  width: 30%; height: 48%; }
+  .dir.up    { top: 5%;   left: 26%; width: 48%; height: 28%; }
+  .dir.down  { bottom: 5%;left: 26%; width: 48%; height: 28%; }
+  .dir.left  { left: 5%;  top: 26%;  width: 28%; height: 48%; }
+  .dir.right { right: 5%; top: 26%;  width: 28%; height: 48%; }
   .dir::after {
-    content: ""; position: absolute; inset: 18%;
-    background: currentColor; opacity: 0.9;
-    clip-path: polygon(50% 12%, 86% 78%, 50% 62%, 14% 78%); /* triángulo */
+    content: ""; position: absolute; inset: 22%;
+    background: currentColor; opacity: 0.85;
+    clip-path: polygon(50% 12%, 86% 78%, 50% 62%, 14% 78%);
   }
   .dir.left::after  { transform: rotate(-90deg); }
   .dir.right::after { transform: rotate(90deg); }
   .dir.down::after  { transform: rotate(180deg); }
-  .dir.active { color: #fff; background: rgba(124,92,255,0.35); transform: scale(0.95); box-shadow: 0 0 24px rgba(124,92,255,0.5); }
+  .dir.active { color: #fff; background: rgba(124,92,255,0.32); }
 
-  /* botones A/B */
-  .ab-zone { display: grid; place-items: center; position: relative; }
-  .ab {
-    position: relative;
-    width: min(74vw, 46vh, 300px); aspect-ratio: 1;
-  }
-  .face {
-    position: absolute; width: 42%; aspect-ratio: 1; border-radius: 50%;
+  /* palanca que sigue el dedo */
+  .knob {
+    position: absolute; left: 50%; top: 50%;
+    width: 46%; aspect-ratio: 1; border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background:
+      radial-gradient(circle at 34% 28%, #c9beff 0%, var(--acc) 52%, #4526c9 100%);
+    border: 2.5px solid rgba(255,255,255,0.55);
+    box-shadow:
+      0 10px 26px rgba(0,0,0,0.5),
+      inset 0 -7px 16px rgba(0,0,0,0.32),
+      inset 0 4px 10px rgba(255,255,255,0.28),
+      0 0 26px rgba(124,92,255,0.5);
+    pointer-events: none; z-index: 2;
+    transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1.25);
     display: grid; place-items: center;
-    font-weight: 800; font-size: clamp(22px, 6vw, 30px); color: #0a0b12;
-    border: 2px solid rgba(255,255,255,0.35);
-    box-shadow: 0 10px 28px rgba(0,0,0,0.45), inset 0 -4px 12px rgba(0,0,0,0.25);
+  }
+  .knob::after { content: ""; width: 34%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,0.34); box-shadow: inset 0 2px 4px rgba(0,0,0,0.25); }
+  .dpad.dragging .knob { transition: none; }
+  .dpad.held .knob { box-shadow: 0 10px 26px rgba(0,0,0,0.5), inset 0 -7px 16px rgba(0,0,0,0.32), inset 0 4px 10px rgba(255,255,255,0.28), 0 0 40px rgba(124,92,255,0.85); }
+
+  /* ---- columna central (Select/Start) ---- */
+  .mid-zone { display: flex; flex-direction: column; align-items: center; gap: 10px; justify-content: center; height: 100%; }
+  .sys { display: flex; flex-direction: column; gap: 12px; }
+  .sys button {
+    font-size: 11px; letter-spacing: 0.16em; font-weight: 800; text-transform: uppercase;
+    color: var(--muted); background: var(--glass); border: 1px solid var(--stroke);
+    padding: 13px 22px; border-radius: 999px; transition: transform 0.08s, background 0.1s;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+  }
+  .sys button:active, .sys button.active { background: rgba(124,92,255,0.35); color: #fff; transform: scale(0.94); }
+  #btnStart {
+    color: #0a0b12; font-weight: 900;
+    background: linear-gradient(120deg, var(--acc2), #4fd9ff);
+    border-color: transparent;
+    box-shadow: 0 10px 26px rgba(0,229,160,0.35);
+  }
+  #btnStart:active, #btnStart.active { filter: brightness(1.2); color: #0a0b12; }
+  .vib { font-size: 9.5px; color: var(--muted); text-align: center; letter-spacing: 0.05em; }
+  .vib button { color: var(--acc2); font-weight: 700; font-size: 9.5px; text-transform: uppercase; }
+
+  /* ---- botones A/B ---- */
+  .ab-zone { display: grid; place-items: center; min-width: 0; }
+  .ab { position: relative; width: min(74vw, 40vh, 320px); aspect-ratio: 1; }
+  .face {
+    position: absolute; width: 44%; aspect-ratio: 1; border-radius: 50%;
+    display: grid; place-items: center;
+    font-weight: 900; font-size: clamp(24px, 6.5vw, 34px); color: #0a0b12;
+    border: 2.5px solid rgba(255,255,255,0.45);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5), inset 0 -6px 14px rgba(0,0,0,0.28), inset 0 4px 10px rgba(255,255,255,0.35);
     transition: transform 0.08s ease, filter 0.08s;
   }
-  .face:active, .face.active { transform: scale(0.93); filter: brightness(1.25); }
-  .face.a { right: 4%; top: 16%; background: radial-gradient(circle at 35% 30%, #7dffd4, var(--acc2) 70%); }
-  .face.b { left: 10%; bottom: 14%; background: radial-gradient(circle at 35% 30%, #ff9fb8, var(--hot) 70%); }
+  .face:active, .face.active { transform: scale(0.92); filter: brightness(1.3); }
+  .face.a { right: 2%; top: 12%; background: radial-gradient(circle at 35% 28%, #8fffe0, var(--acc2) 68%); }
+  .face.b { left: 6%; bottom: 10%; background: radial-gradient(circle at 35% 28%, #ffa8c2, var(--hot) 68%); }
 
-  /* botones sistema */
-  .sys { display: flex; justify-content: center; gap: 14px; padding-top: 4px; }
-  .sys button {
-    font-size: 11px; letter-spacing: 0.14em; font-weight: 700; text-transform: uppercase;
-    color: var(--muted); background: var(--glass); border: 1px solid var(--stroke);
-    padding: 11px 20px; border-radius: 999px; transition: transform 0.08s, background 0.1s;
-  }
-  .sys button:active, .sys button.active { background: rgba(124,92,255,0.3); color: #fff; transform: scale(0.95); }
+  /* toast de fullscreen en el header ya cubierto */
 
-  /* vibrate toggle */
-  .vib {
-    font-size: 10.5px; color: var(--muted); text-align: center; letter-spacing: 0.06em;
-    padding-top: 2px;
+  /* landscape apaisado: joysticks más grandes, hint off */
+  @media (orientation: landscape) {
+    .wrap { gap: 4px; }
+    .dpad, .ab { width: min(46vh, 34vw, 280px); }
+    .sys button { padding: 11px 16px; font-size: 10px; }
+    .brand { letter-spacing: 0.2em; font-size: 11px; }
+    .pb-game { display: none; }
+    .pb-label { font-size: 9.5px; }
   }
-  .vib button { color: var(--acc2); font-weight: 700; letter-spacing: 0.06em; font-size: 10.5px; text-transform: uppercase; }
+  @media (orientation: landscape) and (max-height: 400px) {
+    .vib { display: none; }
+    .mid-zone { gap: 6px; }
+    .sys { gap: 8px; }
+    .status { padding: 4px 7px; }
+  }
+  @media (orientation: portrait) {
+    .controls { gap: 4px; }
+    .mid-zone { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); height: auto; z-index: 4; }
+    .controls { position: relative; }
+    .dpad, .ab { width: min(74vw, 34vh, 300px); }
+  }
 
-  @media (max-height: 420px) and (orientation: landscape) {
-    .controls { grid-template-columns: 1fr 1fr; padding: 0; }
-    .dpad, .ab { width: min(40vw, 78vh, 230px); }
-    .pad-top, .vib, .hint { display: none; }
-    .sys button { padding: 8px 14px; }
-  }
-  @media (min-height: 820px) {
-    .dpad, .ab { width: min(70vw, 330px); }
-  }
+  /* modo fullscreen (sin barra del navegador) */
+  body.fs .wrap { padding-top: calc(6px + env(safe-area-inset-top)); }
+  body.fs .brand { opacity: 0.55; }
 </style>
 </head>
 <body>
@@ -196,11 +268,14 @@
         <span class="pb-game" id="pbGame"></span>
       </span>
     </div>
-    <div class="status">
-      <span class="dot" id="dot"></span>
-      <span id="statusText">Conectando…</span>
-      <b id="roomTag"></b>
-      <span class="ping" id="ping"></span>
+    <div class="status-wrap">
+      <div class="status">
+        <span class="dot" id="dot"></span>
+        <span id="statusText">Conectando…</span>
+        <b id="roomTag"></b>
+        <span class="ping" id="ping"></span>
+      </div>
+      <button class="fs-btn" id="fsBtn" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
     </div>
   </header>
 
@@ -219,7 +294,6 @@
 
   <!-- mando -->
   <div class="pad" id="pad">
-    <div class="pad-top"><span class="hint">Desliza en la cruz · mantén para repetir</span></div>
     <div class="controls">
       <div class="dpad-zone">
         <div class="dpad" id="dpad">
@@ -227,8 +301,18 @@
           <div class="dir down" data-dir="down"></div>
           <div class="dir left" data-dir="left"></div>
           <div class="dir right" data-dir="right"></div>
+          <div class="knob" id="knob"></div>
         </div>
       </div>
+
+      <div class="mid-zone">
+        <div class="sys">
+          <button data-btn="select" id="btnSelect">Select</button>
+          <button data-btn="start" id="btnStart">Start</button>
+        </div>
+        <div class="vib">Vibración: <button id="vibToggle">activada</button></div>
+      </div>
+
       <div class="ab-zone">
         <div class="ab">
           <button class="face a" data-btn="confirm" aria-label="Aceptar">A</button>
@@ -236,13 +320,10 @@
         </div>
       </div>
     </div>
-    <div class="sys">
-      <button data-btn="select" id="btnSelect">Select</button>
-      <button data-btn="start" id="btnStart">Start</button>
-    </div>
-    <div class="vib">Vibración: <button id="vibToggle">activada</button></div>
   </div>
 </div>
+
+<div class="toast" id="toast"></div>
 
 <script>
 (() => {
@@ -260,6 +341,68 @@
   let pingTimer = null;
 
   let vibration = localStorage.getItem('nexo.vib') !== '0';
+
+  /* ---------- toast ---------- */
+  let toastTimer = null;
+  function toast(msg, ms = 2600) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  /* ---------- pantalla completa ---------- */
+  let fsTriedAuto = false;
+  function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function syncFsClass() { document.body.classList.toggle('fs', isFs()); }
+
+  async function goFullscreen(silent = false) {
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) {
+      if (!silent) toast('Tu navegador no admite pantalla completa.\niPhone: Safari → Compartir → “Agregar a pantalla de inicio”.', 4200);
+      return false;
+    }
+    try {
+      if (!isFs()) await req.call(el, { navigationUI: 'hide' });
+      syncFsClass();
+      try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch {}
+      if (!silent) toast('Pantalla completa ✓');
+      return true;
+    } catch {
+      if (!silent) toast('No se pudo activar la pantalla completa.');
+      return false;
+    }
+  }
+
+  async function exitFullscreen() {
+    try {
+      if (screen.orientation && screen.orientation.unlock) { try { screen.orientation.unlock(); } catch {} }
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) await exit.call(document);
+    } catch {}
+    syncFsClass();
+  }
+
+  $('#fsBtn').addEventListener('click', () => {
+    if (isFs()) exitFullscreen(); else goFullscreen(false);
+  });
+  document.addEventListener('fullscreenchange', syncFsClass);
+  document.addEventListener('webkitfullscreenchange', syncFsClass);
+
+  /* ---------- mantener pantalla encendida ---------- */
+  let wakeLock = null;
+  async function keepAwake() {
+    try {
+      if (!('wakeLock' in navigator)) return;
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } catch {}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && $('#pad').classList.contains('ready') && !wakeLock) keepAwake();
+  });
 
   /* ---------- feedback ---------- */
   let actx = null;
@@ -300,6 +443,15 @@
     $('#pad').classList.add('ready');
     $('#roomTag').textContent = room;
     startPing();
+    keepAwake();
+    // primer toque del jugador en el mando → fullscreen automático
+    const autoFs = () => {
+      if (!fsTriedAuto) {
+        fsTriedAuto = true;
+        goFullscreen(true);
+      }
+    };
+    $('#pad').addEventListener('pointerdown', autoFs, { once: true });
   }
 
   function setStatus(on, text) {
@@ -356,7 +508,6 @@
       clearInterval(pingTimer);
       if (terminal) return;
       if (joined) {
-        // perdida temporal: reintentar
         joined = false;
         setStatus(false, 'Reconectando…');
         showWait({ spin: true, title: 'Reconectando…', desc: 'Buscando a la consola de nuevo.' });
@@ -408,7 +559,6 @@
         break;
       }
       case 'assigned': {
-        // la consola nos dio un jugador (1..4)
         const badge = $('#playerBadge');
         $('#pbNum').textContent = String(msg.player || 1);
         $('#pbGame').textContent = msg.game || '';
@@ -444,9 +594,9 @@
     send({ t: 'input', btn, phase });
   }
 
-  /* ---------- D-pad con deslizamiento ---------- */
+  /* ---------- joystick con palanca visual ---------- */
   const dpad = $('#dpad');
-  const dirs = [...dpad.querySelectorAll('.dir')];
+  const knob = $('#knob');
   let activePointer = null;
   let curDir = null;
   let repeatTimer = null;
@@ -458,6 +608,21 @@
     if (Math.abs(dx) < 0.18 && Math.abs(dy) < 0.18) return null;   // centro muerto
     if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left';
     return dy > 0 ? 'down' : 'up';
+  }
+
+  function moveKnob(x, y) {
+    const r = dpad.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const max = r.width * 0.27;                 // recorrido máximo de la palanca
+    let dx = x - cx, dy = y - cy;
+    const d = Math.hypot(dx, dy);
+    if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+    knob.style.transform = `translate(-50%, -50%) translate(${dx}px, ${dy}px)`;
+  }
+
+  function centerKnob() {
+    knob.style.transform = 'translate(-50%, -50%)';
   }
 
   function setDir(dir) {
@@ -482,15 +647,20 @@
     e.preventDefault();
     activePointer = e.pointerId;
     dpad.setPointerCapture(e.pointerId);
+    dpad.classList.add('dragging', 'held');
+    moveKnob(e.clientX, e.clientY);
     setDir(dirFromPoint(e.clientX, e.clientY));
   });
   dpad.addEventListener('pointermove', (e) => {
     if (e.pointerId !== activePointer) return;
+    moveKnob(e.clientX, e.clientY);
     setDir(dirFromPoint(e.clientX, e.clientY));
   });
   function releaseDpad(e) {
     if (e.pointerId !== activePointer) return;
     activePointer = null;
+    dpad.classList.remove('dragging', 'held');
+    centerKnob();
     setDir(null);
   }
   dpad.addEventListener('pointerup', releaseDpad);

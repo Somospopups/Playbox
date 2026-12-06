@@ -80,18 +80,16 @@ git commit -m "tipo(area): descripción breve (vNNN)"
 
 ## 6. Bundle de la actualización
 
-- **Si ya hay `origin/main`** (actualizaciones): sólo el commit nuevo:
-
-```bash
-BASE=$(git rev-parse HEAD^)
-git bundle create cambio-vNNN.bundle HEAD ^$BASE
-```
-
-- **Primera publicación** (repo vacío, como Playbox al inicio): la rama completa:
+- **Siempre la rama completa** (sirve para la primera publicación Y para las
+  actualizaciones; el BAT se encarga del cherry-pick):
 
 ```bash
 git bundle create cambio-vNNN.bundle HEAD
 ```
+
+⚠️ **No uses exclusiones** (`HEAD ^$BASE`): al publicar con cherry-pick, GitHub
+guarda hashes propios distintos de los del historial local, y el `git fetch` del
+BAT falla con *"Repository lacks these prerequisite commits"*.
 
 El bundle permite publicar sin entregar todo el repositorio y sin credenciales.
 
