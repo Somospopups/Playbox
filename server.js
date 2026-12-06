@@ -59,7 +59,9 @@ function roomControllers(room) {
 
 /* ---------- ROMs y emulador (uso personal) ---------- */
 const ROMS_DIR = path.join(__dirname, 'roms');
-const RETROKIT_DIST = path.join(__dirname, 'node_modules', '@grimmdev', 'retrokit', 'dist');
+// Copia parcheada y commiteada (public/vendor): el delete de EJS_Runtime del
+// original sin try/catch rompía la segunda partida (var global = non-configurable).
+const RETROKIT_DIST = path.join(__dirname, 'public', 'vendor', 'retrokit');
 
 // Juegos emulados que este servidor puede servir (el detalle vive en public/js/games.js)
 const EMU_GAMES = [
