@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v004 · 06/12/2026';
+  const PB_VERSION = 'v006 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -825,6 +825,8 @@
   function init() {
     const about = $('#aboutVersion');
     if (about) about.textContent = 'NEXO · ' + PB_VERSION;
+    const vt = $('#verTag');
+    if (vt) vt.textContent = PB_VERSION;
     renderHome();
     tickClock();
     setInterval(tickClock, 15000);

@@ -215,8 +215,10 @@
   .vib button { color: var(--acc2); font-weight: 700; font-size: 9.5px; text-transform: uppercase; }
 
   /* ---- botones A/B ---- */
-  .ab-zone { display: grid; place-items: center; min-width: 0; }
+  .ab-zone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-width: 0; }
   .ab { position: relative; width: min(74vw, 40vh, 320px); aspect-ratio: 1; }
+  .ab-hint { display: flex; gap: 16px; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .ab-hint b { color: #fff; font-weight: 900; }
   .face {
     position: absolute; width: 44%; aspect-ratio: 1; border-radius: 50%;
     display: grid; place-items: center;
@@ -319,6 +321,7 @@
           <button class="face a" data-btn="confirm" aria-label="Aceptar">A</button>
           <button class="face b" data-btn="back" aria-label="Volver">B</button>
         </div>
+        <div class="ab-hint"><span><b>A</b> Aceptar</span><span><b>B</b> Atrás</span></div>
       </div>
     </div>
   </div>
@@ -599,16 +602,19 @@
   const dpad = $('#dpad');
   const knob = $('#knob');
   let activePointer = null;
-  let curDir = null;
+  let curDirs = [];
   let repeatTimer = null;
 
-  function dirFromPoint(x, y) {
+  function dirsFromPoint(x, y) {
     const r = dpad.getBoundingClientRect();
     const dx = (x - r.left - r.width / 2) / (r.width / 2);
     const dy = (y - r.top - r.height / 2) / (r.height / 2);
-    if (Math.abs(dx) < 0.18 && Math.abs(dy) < 0.18) return null;   // centro muerto
-    if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left';
-    return dy > 0 ? 'down' : 'up';
+    const dead = 0.2;
+    if (Math.abs(dx) < dead && Math.abs(dy) < dead) return [];   // centro muerto
+    const out = [];
+    if (Math.abs(dx) >= dead) out.push(dx > 0 ? 'right' : 'left');
+    if (Math.abs(dy) >= dead) out.push(dy > 0 ? 'down' : 'up');   // diagonales reales (2 botones a la vez)
+    return out;
   }
 
   function moveKnob(x, y) {
@@ -626,21 +632,30 @@
     knob.style.transform = 'translate(-50%, -50%)';
   }
 
-  function setDir(dir) {
-    if (dir === curDir) return;
-    if (curDir) {
-      sendInput(curDir, 'up');
-      const el = dpad.querySelector(`.dir.${curDir}`);
-      if (el) el.classList.remove('active');
-      clearInterval(repeatTimer);
+  function setDirs(next) {
+    const changed = next.length !== curDirs.length || next.some((d) => !curDirs.includes(d));
+    if (!changed) return;
+    for (const d of curDirs) {
+      if (!next.includes(d)) {
+        sendInput(d, 'up');
+        const el = dpad.querySelector(`.dir.${d}`);
+        if (el) el.classList.remove('active');
+      }
     }
-    curDir = dir;
-    if (dir) {
-      sendInput(dir, 'down');
-      feedback('nav');
-      const el = dpad.querySelector(`.dir.${dir}`);
-      if (el) el.classList.add('active');
-      repeatTimer = setInterval(() => sendInput(dir, 'down'), 190);
+    for (const d of next) {
+      if (!curDirs.includes(d)) {
+        sendInput(d, 'down');
+        const el = dpad.querySelector(`.dir.${d}`);
+        if (el) el.classList.add('active');
+      }
+    }
+    if (next.length) feedback('nav');
+    curDirs = next;
+    clearInterval(repeatTimer);
+    if (next.length) {
+      repeatTimer = setInterval(() => {
+        for (const d of curDirs) sendInput(d, 'down');
+      }, 190);
     }
   }
 
@@ -650,19 +665,19 @@
     dpad.setPointerCapture(e.pointerId);
     dpad.classList.add('dragging', 'held');
     moveKnob(e.clientX, e.clientY);
-    setDir(dirFromPoint(e.clientX, e.clientY));
+    setDirs(dirsFromPoint(e.clientX, e.clientY));
   });
   dpad.addEventListener('pointermove', (e) => {
     if (e.pointerId !== activePointer) return;
     moveKnob(e.clientX, e.clientY);
-    setDir(dirFromPoint(e.clientX, e.clientY));
+    setDirs(dirsFromPoint(e.clientX, e.clientY));
   });
   function releaseDpad(e) {
     if (e.pointerId !== activePointer) return;
     activePointer = null;
     dpad.classList.remove('dragging', 'held');
     centerKnob();
-    setDir(null);
+    setDirs([]);
   }
   dpad.addEventListener('pointerup', releaseDpad);
   dpad.addEventListener('pointercancel', releaseDpad);

@@ -91,6 +91,12 @@ git bundle create cambio-vNNN.bundle HEAD
 guarda hashes propios distintos de los del historial local, y el `git fetch` del
 BAT falla con *"Repository lacks these prerequisite commits"*.
 
+⚠️ **El commit nuevo debe tener como padre el último commit de GitHub**:
+primero `git fetch https://github.com/<owner>/<repo> main:gh-main` y armar el
+commit con ese padre (p. ej. `git commit-tree <tree> -p gh-main`). Si lo
+preparás sobre una base local vieja, el cherry-pick del BAT choca
+(*Merge conflict*) y no publica nada.
+
 El bundle permite publicar sin entregar todo el repositorio y sin credenciales.
 
 ## 7. Estructura exacta de entrega
