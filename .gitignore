@@ -1,8 +1,9 @@
 # dependencias
 node_modules/
 
-# ROMs personales — NUNCA se suben
+# ROMs personales — repo PRIVADO, sólo ssriders.zip (uso personal del dueño)
 roms/*.zip
+!roms/ssriders.zip
 roms/*.7z
 roms/*.bin
 roms/*.rom

@@ -25,6 +25,7 @@ check('Sintaxis JavaScript', () => {
     'public/js/app.js',
     'public/js/game.js',
     'public/js/games.js',
+    'public/js/idb.js',
   ];
   for (const f of archivos) {
     execSync(`node --check "${path.join(root, f)}"`, { stdio: 'pipe' });
@@ -44,14 +45,18 @@ check('Versión del build (vNNN)', () => {
   ok(`ambos dicen ${meta}`);
 });
 
-/* 3. los ROMs nunca se suben al repo */
-check('ROMs fuera de git', () => {
-  const salidas = execSync('git check-ignore -v roms/ssriders.zip || true', { cwd: root, encoding: 'utf8' });
+/* 3. ROMs: repo privado — sólo roms/ssriders.zip puede estar trackeado */
+check('ROMs: sólo ssriders.zip permitido (repo privado)', () => {
+  const salidas = execSync('git check-ignore -v roms/otro-juego.zip || true', { cwd: root, encoding: 'utf8' });
   if (!/roms\/\*\.zip/.test(salidas)) throw new Error('roms/*.zip NO está en .gitignore');
-  ok('roms/*.zip ignorado por .gitignore');
-  const trackeados = execSync('git ls-files "*.zip" "*.7z"', { cwd: root, encoding: 'utf8' }).trim();
-  if (trackeados) throw new Error('hay ROMs trackeadas por git: ' + trackeados);
-  ok('ningún .zip/.7z trackeado');
+  ok('otros .zip de roms/ siguen ignorados');
+  const trackeados = execSync('git ls-files "*.zip" "*.7z"', { cwd: root, encoding: 'utf8' })
+    .trim().split('\n').filter(Boolean);
+  const malos = trackeados.filter((f) => f !== 'roms/ssriders.zip');
+  if (malos.length) throw new Error('ROMs prohibidas en git: ' + malos.join(', '));
+  ok(trackeados.length
+    ? 'único ROM del repo: roms/ssriders.zip (privado, uso personal)'
+    : 'ningún .zip trackeado (se agrega con SUBIR-ROM.bat)');
 });
 
 /* 4. piezas clave del emulador presentes */
@@ -79,7 +84,7 @@ check('package.json', () => {
 check('git status limpio de ROMs', () => {
   try {
     const staged = execSync('git diff --cached --name-only', { cwd: root, encoding: 'utf8' }).trim();
-    const malos = staged.split('\n').filter((f) => /\.(zip|7z)$/i.test(f));
+    const malos = staged.split('\n').filter((f) => /\.(zip|7z)$/i.test(f) && f !== 'roms/ssriders.zip');
     if (malos.length) throw new Error('staged con ROMs: ' + malos.join(', '));
     ok('staged sin ROMs');
   } catch (e) {

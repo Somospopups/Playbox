@@ -52,3 +52,18 @@ El ROM **nunca va al repo**. Para jugarlo desde la nube:
 
 Ojo: el disco de Render Free es **efímero** — al re-desplegar (cada
 `PUBLICAR.bat`) se borra y hay que subirlo de nuevo (~5 segundos).
+
+## Repo privado + ROM persistente (modo definitivo)
+
+Para que el ROM **sobreviva a cada despliegue** sin volver a subirlo:
+
+1. En GitHub: **Settings → Danger Zone → Change visibility → Private**
+   (escribe el nombre del repo para confirmar)
+2. Publicar la versión que habilite esto (v009+)
+3. Ejecutar **SUBIR-ROM.bat** con tu `ssriders.zip` al lado — una sola vez
+4. Listo: Render clona el repo en cada despliegue, ROM incluido
+
+Si Render falla al desplegar tras hacer el repo privado, volvé a conectar la
+integración GitHub desde el dashboard de Render (autorizá repo privados).
+
+

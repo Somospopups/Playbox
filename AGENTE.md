@@ -22,8 +22,11 @@ Consola de juegos en el navegador (NEXO) con:
 
 ## ⛔ REGLAS DE ORO
 
-1. **Los ROMs nunca se suben al repo.** `roms/*.zip` va en `.gitignore` y
-   `npm test` lo verifica. NEXO no distribuye ROMs ni material con copyright.
+1. **Los ROMs sólo en repo PRIVADO y sólo `roms/ssriders.zip`.** El propietario
+   declaró uso estrictamente personal: el repo funciona como su almacenamiento
+   privado para que el ROM sobreviva a los despliegues de Render. `npm test`
+   permite únicamente ese archivo trackeado; cualquier otro .zip/.7z está
+   prohibido. **Nunca** subir ROMs a un repo público ni distribuirlas.
 2. **Nada de credenciales** en commits, ZIPs, bundles, docs ni chat.
 3. **Versión en dos lugares** (`<meta name="pb-build">` + `PB_VERSION` en
    `public/js/app.js`), idénticas; `npm test` las compara. Cada publicación

@@ -91,6 +91,11 @@ git bundle create cambio-vNNN.bundle HEAD
 guarda hashes propios distintos de los del historial local, y el `git fetch` del
 BAT falla con *"Repository lacks these prerequisite commits"*.
 
+⚠️ **Repo privado**: si el repo quedó privado, el fetch anónimo
+(`git fetch https://github.com/...`) falla. Construí el commit sobre el último
+commit **propio que el propietario confirmó publicado** (la versión que
+muestra el bat o el home).
+
 ⚠️ **El commit nuevo debe tener como padre el último commit de GitHub**:
 primero `git fetch https://github.com/<owner>/<repo> main:gh-main` y armar el
 commit con ese padre (p. ej. `git commit-tree <tree> -p gh-main`). Si lo
