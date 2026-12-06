@@ -64,6 +64,7 @@ check('Piezas del emulador', () => {
   const piezas = [
     'public/emulatorjs-cores/stable/data/cores/fbneo-wasm.data',
     'public/compression/extract7z.js',
+    'public/login.html',
     'roms/README.txt',
   ];
   for (const p of piezas) {

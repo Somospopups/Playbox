@@ -67,3 +67,18 @@ Si Render falla al desplegar tras hacer el repo privado, volvé a conectar la
 integración GitHub desde el dashboard de Render (autorizá repo privados).
 
 
+
+## Contraseña de acceso (v010+)
+
+Todo el sitio (consola, mandos, ROMs, /subir) pide contraseña. Sin sesión no
+entra nadie — ni siquiera desde otro celular o red.
+
+- **Contraseña por defecto:** `playbox`
+- **Cambiarla (recomendado):** en Render → **Environment** → agregar
+  `AUTH_PASSWORD` = la que quieras → **Save** (Render redeploya solo)
+- **Nunca** la pongas en el código ni en el repo: va sólo en Environment
+- Al cambiarla, las sesiones abiertas se invalidan (hay que volver a entrar)
+- ¿La olvidaste? Cambiala en Environment por una nueva; si nunca la pusiste,
+  la actual es la default `playbox`
+
+El login vive en `/login`. Las cookies duran30 días en el mismo dispositivo.

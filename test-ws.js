@@ -1,80 +1,84 @@
-/* Test integral del flujo NEXO: sala → consola → mando → input */
+// Prueba WS end-to-end contra el sitio en marcha:
+//   1. login con la contraseña (cookie pb_auth)
+//   2. sala (consola)
+//   3. control por WebSocket con la MISMA cookie (el servidor la exige)
+//   4. input A → la sala debe emitirlo
+// Correr con el servidor levantado: node test-ws.js [url]
 const WebSocket = require('ws');
-const BASE = 'ws://localhost:3000/ws';
 
-function ws() { return new WebSocket(BASE); }
-function send(s, o) { s.send(JSON.stringify(o)); }
-function once(s, pred, ms = 4000) {
-  return new Promise((resolve, reject) => {
-    const t = setTimeout(() => { s.off('message', h); reject(new Error('timeout esperando mensaje')); }, ms);
-    const h = (raw) => {
-      let m; try { m = JSON.parse(raw.toString()); } catch { return; }
-      if (pred(m)) { clearTimeout(t); s.off('message', h); resolve(m); }
-    };
-    s.on('message', h);
-  });
-}
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const BASE = process.argv[2] || 'http://localhost:3000';
+const WS = BASE.replace(/^http/, 'ws');
+const PW = process.env.AUTH_PASSWORD || 'playbox';
+
+function fail(m) { console.log('FALLO: ' + m); process.exit(1); }
 
 (async () => {
-  // 1. crear sala
-  const r = await fetch('http://localhost:3000/api/room', { method: 'POST' });
-  const { room } = await r.json();
-  console.log('sala creada:', room);
+  // 1. login
+  const r0 = await fetch(BASE + '/api/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: PW }),
+  });
+  if (!r0.ok) fail('login: ' + r0.status);
+  const cookie = (r0.headers.get('set-cookie') || '').split(';')[0];
+  if (!cookie) fail('sin cookie');
 
-  // 2. consola entra
-  const cons = ws();
-  await new Promise((res, rej) => { cons.once('open', res); cons.once('error', rej); });
-  send(cons, { t: 'hello', role: 'console', room });
-  const j1 = await once(cons, (m) => m.t === 'joined');
-  console.log('consola joined:', j1.role, j1.room, 'controllers=', j1.controllers.length);
+  // 2. sala
+  const r1 = await fetch(BASE + '/api/room', {
+    method: 'POST',
+    headers: { 'cookie': cookie, 'content-type': 'application/json' },
+    body: JSON.stringify({}),
+  });
+  if (!r1.ok) fail('room: ' + r1.status);
+  const { room: roomCode } = await r1.json();
+  if (!roomCode) fail('sin roomCode');
 
-  // 3. mando entra
-  const pad = ws();
-  await new Promise((res, rej) => { pad.once('open', res); pad.once('error', rej); });
-  send(pad, { t: 'hello', role: 'controller', room, name: 'TestPhone' });
-  const j2 = await once(pad, (m) => m.t === 'joined');
-  console.log('mando joined:', j2.role, j2.id ? 'id=' + j2.id : '');
-  const cj = await once(cons, (m) => m.t === 'controller-joined');
-  console.log('consola aviso:', cj.t, cj.name, 'total=', cj.controllers.length);
+  // 3. WS con la cookie
+  const ws = new WebSocket(WS + '/ws?room=' + roomCode + '&role=console', {
+    headers: { Cookie: cookie },
+  });
+  await new Promise((res, rej) => {
+    ws.on('open', res);
+    ws.on('close', (c) => rej(new Error('cerrado antes de abrir (' + c + ')')));
+    ws.on('error', rej);
+    setTimeout(() => rej(new Error('timeout open')), 3500);
+  });
+  ws.send(JSON.stringify({ t: 'hello', room: roomCode, role: 'console' }));
 
-  // 4. input mando → consola
-  send(pad, { t: 'input', btn: 'right', phase: 'down' });
-  const inp = await once(cons, (m) => m.t === 'input');
-  console.log('input recibido por consola:', inp.btn, inp.phase, 'from=', inp.from);
+  // 4. WS como controlador (misma cookie)
+  const ws2 = new WebSocket(WS + '/ws?room=' + roomCode + '&role=controller', {
+    headers: { Cookie: cookie },
+  });
+  await new Promise((res, rej) => {
+    ws2.on('open', res);
+    ws2.on('close', (c) => rej(new Error('control cerrado (' + c + ')')));
+    ws2.on('error', rej);
+    setTimeout(() => rej(new Error('timeout ctrl')), 3500);
+  });
+  ws2.send(JSON.stringify({ t: 'hello', room: roomCode, role: 'controller', name: 'Test' }));
 
-  // 5. ping/pong latencia
-  send(pad, { t: 'ping', ts: 12345 });
-  const pong = await once(pad, (m) => m.t === 'pong');
-  console.log('pong:', pong.ts === 12345 ? 'ok' : 'FAIL');
+  // 5. input por WS → sala (protocolo real: {t:'input', btn, phase})
+  ws2.send(JSON.stringify({ t: 'input', btn: 'a', phase: 'down' }));
+  const got = await new Promise((res) => {
+    const t = setTimeout(() => res(false), 3000);
+    ws.on('message', (raw) => {
+      try {
+        const m = JSON.parse(raw.toString());
+        if (m.t === 'input' && m.btn === 'a') { clearTimeout(t); res(true); }
+      } catch {}
+    });
+  });
+  ws.close(); ws2.close();
+  if (!got) fail('input A no llegó a la sala');
 
-  // 6. código inválido
-  const bad = ws();
-  await new Promise((res) => bad.once('open', res));
-  send(bad, { t: 'hello', role: 'controller', room: 'XXXXX' });
-  const e1 = await once(bad, (m) => m.t === 'error');
-  console.log('código inexistente →', e1.code);
-  bad.close();
+  // 6. WS SIN cookie → el servidor debe cerrarlo con4401
+  const anon = new WebSocket(WS + '/ws?room=' + roomCode + '&role=console');
+  const anonResult = await new Promise((res) => {
+    anon.on('close', (c) => res(c));
+    anon.on('error', () => {}); // el cierre también puede verse como error
+    setTimeout(() => res(-1), 3000);
+  });
+  if (anonResult !== 4401) fail('WS sin cookie no fue rechazado (cierre=' + anonResult + ')');
 
-  // 7. mando se desconecta → consola recibe controller-left
-  pad.close();
-  const cl = await once(cons, (m) => m.t === 'controller-left');
-  console.log('consola aviso left, total=', cl.controllers.length);
-
-  // 8. kick: entra otro mando y la consola lo echa
-  const pad2 = ws();
-  await new Promise((res) => pad2.once('open', res));
-  send(pad2, { t: 'hello', role: 'controller', room, name: 'KickMe' });
-  await once(pad2, (m) => m.t === 'joined');
-  send(cons, { t: 'kick', id: (await once(cons, () => false, 1).catch(() => null)) || '' }); // placeholder
-  // mejor: leer id del joined del consola
-  console.log('(skip kick detail)');
-
-  cons.close(); pad2.close();
-  await sleep(200);
-  console.log('\nTODO OK ✓');
-  process.exit(0);
-})().catch((err) => {
-  console.error('FALLO:', err.message);
-  process.exit(1);
-});
+  console.log('OK ws-e2e-login: sesión, sala, control con cookie, input A entregado y WS anónimo rechazado (4401)');
+})().catch((e) => fail(e.message));

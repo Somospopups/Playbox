@@ -23,6 +23,86 @@ const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
 
 app.use(express.json());
+
+/* ---------------- contraseña de acceso (uso personal) ---------------- */
+const AUTH_PASSWORD = process.env.AUTH_PASSWORD || 'playbox';
+const AUTH_COOKIE = 'pb_auth';
+const AUTH_DAYS = 30;
+
+function authSecret() {
+  return crypto.createHmac('sha256', AUTH_PASSWORD).update('nexo-auth-v1').digest();
+}
+function authSign(val) {
+  return crypto.createHmac('sha256', authSecret()).update(val).digest('base64url');
+}
+function authMakeCookie() {
+  const exp = String(Date.now() + AUTH_DAYS * 86400000);
+  return exp + '.' + authSign(exp);
+}
+function authCookieOk(raw) {
+  if (!raw) return false;
+  const i = raw.lastIndexOf('.');
+  if (i < 1) return false;
+  const exp = raw.slice(0, i);
+  const sig = raw.slice(i + 1);
+  try {
+    const want = authSign(exp);
+    if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return false;
+  } catch { return false; }
+  return Number(exp) > Date.now();
+}
+function authGetCookie(req) {
+  const h = req.headers.cookie;
+  if (!h) return null;
+  for (const part of h.split(';')) {
+    const [k, ...v] = part.trim().split('=');
+    if (k === AUTH_COOKIE) return v.join('=');
+  }
+  return null;
+}
+function authPasswordOk(input) {
+  const a = crypto.createHash('sha256').update(String(input || '')).digest();
+  const b = crypto.createHash('sha256').update(AUTH_PASSWORD).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+function authSetCookie(res) {
+  res.cookie(AUTH_COOKIE, authMakeCookie(), {
+    httpOnly: true,
+    sameSite: 'Lax',
+    secure: Boolean(reqIsTls(res.req)),
+    path: '/',
+    maxAge: AUTH_DAYS * 86400000,
+  });
+}
+function reqIsTls(req) {
+  return req.secure || req.headers['x-forwarded-proto'] === 'https';
+}
+
+app.get('/login', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'login.html'));
+});
+app.post('/api/login', (req, res) => {
+  const delay = () => setTimeout(() => res.status(401).json({ error: 'Contraseña incorrecta' }), 400);
+  if (!authPasswordOk(req.body && req.body.password)) return delay();
+  authSetCookie(res);
+  res.json({ ok: true });
+});
+app.get('/api/logout', (req, res) => {
+  res.clearCookie(AUTH_COOKIE, { path: '/' });
+  res.redirect('/login');
+});
+
+/* Portal: todo lo demás exige la cookie de sesión */
+const AUTH_PUBLIC = new Set(['/login', '/api/login', '/api/logout', '/api/health']);
+app.use((req, res, next) => {
+  if (AUTH_PUBLIC.has(req.path)) return next();
+  if (authCookieOk(authGetCookie(req))) return next();
+  const accept = String(req.headers.accept || '');
+  const wantsHtml = accept.includes('text/html');
+  if (!wantsHtml) return res.status(401).json({ error: 'No autenticado' });
+  res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 /** @type {Map<string, Room>} */
@@ -160,7 +240,12 @@ app.use((req, res, next) => {
 
 /* ---------------- WebSocket ---------------- */
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
+  // misma sesión que el HTTP: sin cookie válida no hay sala
+  if (!authCookieOk(authGetCookie({ headers: req.headers }))) {
+    ws.close(4401, 'no autenticado');
+    return;
+  }
   ws.isAlive = true;
   ws.role = null;
   ws.roomCode = null;
