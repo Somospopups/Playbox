@@ -5,45 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#07080f">
   <meta name="color-scheme" content="dark">
-  <meta name="pb-build" content="v010">
-  <title>NEXO — tu consola en el navegador</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307080f'/%3E%3Cpath d='M32 10 L52 32 L32 54 L12 32 Z' fill='none' stroke='%237c5cff' stroke-width='6' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%2300e5a0'/%3E%3C/svg%3E">
+  <meta name="pb-build" content="v011">
+  <title>Playbox — tu consola en el navegador</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237c5cff'/%3E%3Ctext x='32' y='46' font-size='40' font-weight='800' font-family='Arial,Helvetica,sans-serif' fill='%23ffffff' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div class="aurora" aria-hidden="true"></div>
 
-  <!-- Arranque -->
-  <div id="boot" class="boot">
-    <div class="boot-inner">
-      <div class="boot-mark" aria-hidden="true">
-        <svg viewBox="0 0 64 64" width="72" height="72"><path d="M32 8 L54 32 L32 56 L10 32 Z" fill="none" stroke="url(#g1)" stroke-width="5" stroke-linejoin="round"/><circle cx="32" cy="32" r="6" fill="#00e5a0"/><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#00e5a0"/></linearGradient></defs></svg>
+  <!-- Arranque — intro POPUPS (idéntica al portfolio): marca, wordmark, punto + anillo -->
+  <div id="boot" class="pp-splash" aria-hidden="true" title="Tocá para continuar">
+    <div class="pp-splash-bg" aria-hidden="true"></div>
+    <div class="pp-splash-rig">
+      <div class="pp-ly pp-wd"><img src="assets/popups/logo-wordmark.png" alt=""></div>
+      <div class="pp-mg">
+        <div class="pp-ly"><img src="assets/popups/logo-mark.png" alt=""></div>
+        <div class="pp-dw"><div class="pp-ring"></div><div class="pp-dot"></div></div>
       </div>
-      <div class="boot-logo">NEXO</div>
-      <div class="boot-sub">tu consola, en cualquier pantalla</div>
-      <div class="boot-bar"><span></span></div>
     </div>
+    <span class="pp-splash-skip">POPUPS · ESTUDIO DIGITAL</span>
   </div>
 
   <div id="app" class="app">
-    <!-- Barra superior -->
-    <header class="topbar">
-      <div class="brand"><span class="brand-mark">◈</span> NEXO</div>
-      <span class="ver-tag" id="verTag" title="Versión instalada"></span>
-      <div class="status">
-        <button id="roomChip" class="chip chip-room" title="Conectar mando (Q)">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg>
-          SALA <b id="roomLabel">·····</b>
-        </button>
-        <div id="ctrlChip" class="chip chip-ctrl" title="Mandos conectados">
-          <span class="ctrl-icon" aria-hidden="true">🎮</span><b id="ctrlCount">0</b>
-        </div>
-        <div class="chip chip-clock"><time id="clock">--:--</time></div>
-        <button id="gearChip" class="chip chip-gear" title="Ajustes (P)" aria-label="Ajustes">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.33-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
-        </button>
+    <!-- Controles flotantes (sin barra) -->
+    <div class="float-bar" aria-label="Controles">
+      <div class="chip chip-clock"><time id="clock">--:--</time></div>
+      <div id="ctrlChip" class="chip chip-ctrl" title="Mandos conectados">
+        <span class="ctrl-icon" aria-hidden="true">🎮</span><b id="ctrlCount">0</b>
       </div>
-    </header>
+      <button id="gearChip" class="chip chip-gear" title="Ajustes (P)" aria-label="Ajustes">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.33-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.33l.06.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+
+    <!-- QR flotante para conectar mando -->
+    <button id="qrFab" class="qr-fab" title="Conectar mando (QR)" aria-label="Conectar mando con QR">
+      <img id="qrFabImg" alt="QR para conectar el mando">
+      <span class="qr-fab-code" id="qrFabCode"></span>
+    </button>
 
     <!-- Home -->
     <main id="home" class="home" aria-label="Biblioteca"></main>
@@ -58,15 +57,11 @@
             <img id="detailCover" alt="">
           </div>
         </div>
+        <div class="detail-shots" id="detailShots" aria-label="Capturas"></div>
         <div class="detail-info">
-          <div class="detail-tags" id="detailTags"></div>
           <h1 id="detailTitle"></h1>
           <p id="detailDesc"></p>
           <div class="detail-stats" id="detailStats"></div>
-          <div class="detail-actions" id="detailActions">
-            <button class="btn primary" data-act="play">▶&nbsp; Jugar</button>
-            <button class="btn ghost" data-act="fav" id="btnFav">♡&nbsp; Favorito</button>
-          </div>
         </div>
       </div>
     </section>
@@ -126,7 +121,7 @@
             <button class="btn mini danger" id="btnWipe">Borrar</button>
           </li>
           <li class="set-item static">
-            <div><b id="aboutVersion">NEXO</b><span>Consola web · mandos por QR · uso personal</span></div>
+            <div><b id="aboutVersion"></b><span>Consola web · mandos por QR · uso personal</span></div>
           </li>
         </ul>
       </div>
@@ -169,28 +164,10 @@
       <div class="loader-sub">Preparando la experiencia…</div>
     </div>
 
-    <!-- Barra de ayuda -->
-    <footer class="hintbar" aria-hidden="true">
-      <span class="hint"><kbd>←→</kbd><kbd>↑↓</kbd> Navegar</span>
-      <span class="hint"><kbd>Enter</kbd> Aceptar</span>
-      <span class="hint"><kbd>Esc</kbd> Volver</span>
-      <span class="hint"><kbd>Q</kbd> Mandos</span>
-      <span class="hint gamepad-hint">🎮 También: mando físico o celular</span>
-    </footer>
-
-    <!-- QR siempre a mano en el home -->
-    <button id="qrFab" class="qr-fab" title="Conectar mando (Q)" hidden>
-      <img id="qrFabImg" alt="QR del mando">
-      <span class="qr-fab-info">
-        <b>Conectar mando</b>
-        <span class="qr-fab-code" id="qrFabCode">·····</span>
-      </span>
-    </button>
-
     <div id="toasts" class="toasts" aria-live="polite"></div>
   </div>
 
-  <noscript><div class="noscript">NEXO necesita JavaScript para arrancar.</div></noscript>
+  <noscript><div class="noscript">Playbox necesita JavaScript para arrancar.</div></noscript>
 
   <script src="js/games.js"></script>
   <script src="js/idb.js"></script>

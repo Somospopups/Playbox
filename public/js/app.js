@@ -1,5 +1,5 @@
 /* ============================================================
-   NEXO — lógica del launcher (consola)
+   Playbox — lógica del launcher (consola)
    Navegación por D-pad (teclado / mando físico / celular),
    pairing por QR y biblioteca con favoritos.
    ============================================================ */
@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v010 · 05/12/2026';
+  const PB_VERSION = 'v011 · 05/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -19,7 +19,7 @@
     row: 0,
     col: 0,
     detailId: null,
-    detailAction: 0,
+    heroId: null,
     setFocus: 0,
     room: null,
     controllers: new Map(),    // id -> nombre
@@ -86,135 +86,172 @@
   /* ---------------- biblioteca ---------------- */
   const getGame = (id) => GAMES.find((g) => g.id === id);
 
-  function computeRows() {
-    const rows = [
-      { id: 'destacados', title: 'Destacados', games: GAMES.map((g) => g.id) },
-      { id: 'recientes', title: 'Recién agregados', games: RECENT_IDS.slice() },
-      { id: 'favoritos', title: 'Favoritos', games: [...state.favs] },
-    ];
-    return rows
-      .map((r) => ({ ...r, games: r.games.filter((id) => getGame(id)) }))
-      .filter((r) => r.games.length > 0);
+  function flowList() {
+    /* carrusel único: arcade primero, después familia */
+    return GAMES.map((g) => g.id);
   }
 
   const homeEl = $('#home');
 
+  function currentTileId() {
+    const list = flowList();
+    return list[state.col];
+  }
+
+  function updateHero() {
+    const heroTitle = $('#heroTitle');
+    if (!heroTitle) return;
+    const g = getGame(currentTileId());
+    if (!g || state.heroId === g.id) return;
+    state.heroId = g.id;
+    const art = $('#heroArt');
+    if (art) {
+      art.style.opacity = '0';
+      const loader = new Image();
+      loader.onload = () => {
+        if (state.heroId !== g.id) return;
+        art.src = g.cover;
+        art.style.opacity = '1';
+      };
+      loader.onerror = () => { art.style.opacity = '0'; };
+      loader.src = g.cover;
+    }
+    heroTitle.textContent = g.title;
+    $('#heroMeta').textContent = g.year + '  ·  ' + g.players + (g.players === '1' ? ' jugador' : ' jugadores');
+    const shotsEl = $('#uniShots');
+    if (shotsEl) {
+      shotsEl.innerHTML = (g.shots || [])
+        .map((s) => `<img src="${s}" alt="" loading="lazy" onerror="this.remove()">`)
+        .join('');
+    }
+    const desc = $('#uniDesc');
+    if (desc) desc.textContent = g.desc;
+  }
+
+  /* cover flow3D: cada portada se posiciona según su distancia al foco */
+  function layoutFlow() {
+    const items = $$('.cf-item');
+    const sel = state.col;
+    const MAX_FAN = 5; /* cubre bien a la derecha; el resto se oculta */
+    const n = items.length;
+    items.forEach((el, i) => {
+      /* carrusel INFINITO: distancia circular (al final siguen los primeros) */
+      let off = i - sel;
+      if (off > n / 2) off -= n;
+      if (off < -n / 2) off += n;
+      let t;
+      if (off === 0) {
+        /* seleccionado SIEMPRE anclado en el mismo punto fijo (más grande) */
+        t = 'translateX(0) translateZ(140px) rotateY(0deg) scale(1.14)';
+        el.style.opacity = '1';
+      } else if (off > 0) {
+        /* siguientes → fan a la derecha, dentro del área visible */
+        const a = Math.min(off, MAX_FAN);
+        const x = a * 98;
+        const z = -40 - (a - 1) * 52;
+        const ry = -46;
+        t = `translateX(${x}px) translateZ(${z}px) rotateY(${ry}deg) scale(${Math.max(0.7, 0.9 - a * 0.04)})`;
+        el.style.opacity = off <= MAX_FAN ? '1' : '0';
+      } else {
+        /* anteriores → quedan detrás del seleccionado (no salen por la izquierda) */
+        const a = Math.min(Math.abs(off), MAX_FAN);
+        const x = -6 * a;
+        const z = -110 - a * 36;
+        const ry = 16;
+        t = `translateX(${x}px) translateZ(${z}px) rotateY(${ry}deg) scale(0.68)`;
+        el.style.opacity = '0';
+      }
+      el.style.transform = t;
+      el.style.zIndex = String(50 - Math.abs(off));
+      el.classList.toggle('is-focus', off === 0);
+      const tilt = el.querySelector('.cf-tilt');
+      if (tilt && off !== 0) {
+        tilt.style.setProperty('--tiltY', '0deg');
+        tilt.style.setProperty('--tiltX', '0deg');
+      }
+    });
+  }
+
   function renderHome() {
-    const rows = computeRows();
-    state.row = clamp(state.row, 0, Math.max(0, rows.length - 1));
-    if (rows[state.row]) state.col = clamp(state.col, 0, rows[state.row].games.length - 1);
-    homeEl.innerHTML = rows.map((r, ri) => {
-      const tiles = r.games.map((id, ci) => {
-        const g = getGame(id);
-        const focus = ri === state.row && ci === state.col;
-        return `<button class="tile${focus ? ' is-focus' : ''}" data-game="${g.id}" data-r="${ri}" data-c="${ci}"
-            style="--c1:${g.color1};--c2:${g.color2}" aria-label="${g.title}">
+    const list = flowList();
+    state.col = clamp(state.col, 0, Math.max(0, list.length - 1));
+    const items = list.map((id, ci) => {
+      const g = getGame(id);
+      return `<button class="cf-item${ci === state.col ? ' is-focus' : ''}" data-game="${g.id}" data-r="0" data-c="${ci}"
+          style="--c1:${g.color1};--c2:${g.color2}" aria-label="${g.title}">
+        <span class="cf-tilt">
           <img src="${g.cover}" alt="" loading="lazy" onerror="this.style.display='none'">
-          <span class="tile-shade"></span>
-          <span class="tile-meta">
-            <span class="tile-genre">${g.genre}</span>
-            <span class="tile-title">${g.title}</span>
-          </span>
-          ${state.favs.has(g.id) ? '<span class="tile-heart">♥</span>' : ''}
-        </button>`;
-      }).join('');
-      return `<section class="row" data-row="${ri}">
-        <h2 class="row-title">${r.title}</h2>
-        <div class="track">${tiles}</div>
-      </section>`;
+        </span>
+        ${state.favs.has(g.id) ? '<span class="cf-heart">♥</span>' : ''}
+      </button>`;
     }).join('');
+
+    homeEl.innerHTML = `
+      <div class="launcher">
+        <div class="cf-backdrop" aria-hidden="true"><img id="heroArt" alt=""></div>
+        <div class="uni-grid">
+          <aside class="uni-left">
+            <div class="uni-titles">
+              <h1 class="hero-title" id="heroTitle"></h1>
+              <div class="hero-meta" id="heroMeta"></div>
+            </div>
+            <div class="uni-shots" id="uniShots" aria-label="Capturas"></div>
+            <p class="uni-desc" id="uniDesc"></p>
+          </aside>
+          <div class="uni-right">
+            <div class="cf-stage" id="cfStage">
+              <div class="cf-track">${items}</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    /* hover 3D: la portada se inclina hacia el cursor */
+    const stage = $('#cfStage');
+    stage.addEventListener('mousemove', (e) => {
+      const item = e.target.closest('.cf-item');
+      if (!item) return;
+      const tilt = item.querySelector('.cf-tilt');
+      if (!tilt) return;
+      const r = item.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      tilt.style.setProperty('--tiltY', (px * -26).toFixed(1) + 'deg');
+      tilt.style.setProperty('--tiltX', (py * 18).toFixed(1) + 'deg');
+    });
+    stage.addEventListener('mouseleave', () => {
+      $$('.cf-tilt').forEach((t) => {
+        t.style.setProperty('--tiltY', '0deg');
+        t.style.setProperty('--tiltX', '0deg');
+      });
+    });
+
+    state.heroId = null;
+    state.row = 0;
+    updateHero();
     moveFocus(false);
   }
 
-  function moveFocus(scroll = true) {
-    $$('.tile.is-focus').forEach((el) => el.classList.remove('is-focus'));
-    const el = homeEl.querySelector(`.tile[data-r="${state.row}"][data-c="${state.col}"]`);
-    if (!el) return;
-    el.classList.add('is-focus');
-    if (scroll) el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  function moveFocus() {
+    layoutFlow();
+    updateHero();
   }
 
   function navHome(dir) {
-    const rows = computeRows();
-    if (!rows.length) return;
-    state.row = clamp(state.row, 0, rows.length - 1);
-    const len = rows[state.row].games.length;
-    if (dir === 'left') state.col = clamp(state.col - 1, 0, len - 1);
-    else if (dir === 'right') state.col = clamp(state.col + 1, 0, len - 1);
-    else if (dir === 'up' || dir === 'down') {
-      const nr = clamp(state.row + (dir === 'down' ? 1 : -1), 0, rows.length - 1);
-      if (nr === state.row) return;
-      state.row = nr;
-      state.col = clamp(state.col, 0, rows[nr].games.length - 1);
-    }
+    const len = flowList().length;
+    if (!len) return;
+    /* navegación circular: el carrusel no tiene fin */
+    if (dir === 'left') state.col = (state.col - 1 + len) % len;
+    else if (dir === 'right') state.col = (state.col + 1) % len;
+    else return; /* arriba/abajo: un solo carrusel */
     moveFocus();
     sfx.nav();
   }
 
   /* ---------------- detalle ---------------- */
-  const detailEl = $('#detail');
-  const detailActions = $$('#detailActions [data-act]');
-
-  function openDetail(id) {
-    const g = getGame(id);
-    if (!g || state.screen === 'detail') return;
-    state.detailId = id;
-    state.detailAction = 0;
-
-    $('#detailBg').style.setProperty('--c1', g.color1);
-    $('#detailBg').style.setProperty('--c2', g.color2);
-    const cover = $('#detailCover');
-    cover.src = g.cover;
-    cover.onerror = () => { cover.style.display = 'none'; };
-    cover.style.display = '';
-    $('#detailCoverWrap').style.setProperty('--c1', g.color1);
-    $('#detailCoverWrap').style.setProperty('--c2', g.color2);
-    $('#detailTitle').textContent = g.title;
-    $('#detailDesc').textContent = g.desc;
-    $('#detailTags').innerHTML =
-      `<span class="tag accent">${g.genre}</span><span class="tag">${g.year}</span><span class="tag">${g.players} jugadores</span>`;
-    $('#detailStats').innerHTML =
-      `<div>Jugadores<b>${g.players}</b></div><div>Tamaño<b>${g.size}</b></div><div>Año<b>${g.year}</b></div>`;
-    updateFavBtn();
-
-    state.screen = 'detail';
-    syncQrFab();
-    detailEl.hidden = false;
-    requestAnimationFrame(() => detailEl.classList.add('is-open'));
-    updateDetailFocus();
-    sfx.confirm();
-  }
-
-  function closeDetail() {
-    if (state.screen !== 'detail') return;
-    detailEl.classList.remove('is-open');
-    setTimeout(() => { detailEl.hidden = true; }, 260);
-    state.screen = 'home';
-    syncQrFab();
-    state.detailId = null;
-    moveFocus();
-    sfx.back();
-  }
-
-  function updateDetailFocus() {
-    detailActions.forEach((b, i) => b.classList.toggle('is-focus', i === state.detailAction));
-  }
-
-  function updateFavBtn() {
-    const fav = state.favs.has(state.detailId);
-    $('#btnFav').innerHTML = fav ? '♥&nbsp; Quitar de favoritos' : '♡&nbsp; Favorito';
-  }
-
-  function toggleFav() {
-    const id = state.detailId;
-    if (!id) return;
-    if (state.favs.has(id)) { state.favs.delete(id); toast('Quitado de favoritos', 'info'); }
-    else { state.favs.add(id); toast('Agregado a favoritos ♥'); }
-    saveFavs();
-    updateFavBtn();
-    renderHome();
-    sfx.confirm();
-  }
+  /* detalle unificado en el home — sin pantalla aparte */
+  function openDetail(id) { state.detailId = id; }
+  function closeDetail() { /* no-op */ }
 
   function playGame() {
     const g = getGame(state.detailId);
@@ -266,6 +303,8 @@
     state.playerOf.clear();
     $('#gameName').textContent = g.title;
     gameView.hidden = false;
+    const fb = document.querySelector('.float-bar');
+    if (fb) fb.hidden = true;
     gameFs(true);
     renderGameChips();
     assignPlayers();
@@ -330,13 +369,14 @@
     const wasGame = state.game;
     gameFs(false);
     gameView.hidden = true;
+    const fb = document.querySelector('.float-bar');
+    if (fb) fb.hidden = false;
     try { await window.NexoGame.exit(); } catch { /* ok */ }
     sendWS({ t: 'to-controllers', msg: { t: 'unassigned' } });
     state.playerOf.clear();
     state.game = null;
-    state.screen = 'detail'; // el detalle sigue abierto debajo
+    state.screen = 'home';
     syncQrFab();
-    updateDetailFocus();
     exitingGame = false;
     toast('Saliste de ' + (wasGame ? wasGame.title : 'juego'), 'info');
     sfx.back();
@@ -354,14 +394,8 @@
 
   function confirmAction() {
     if (state.screen === 'home') {
-      const rows = computeRows();
-      const id = rows[state.row] && rows[state.row].games[state.col];
-      if (id) openDetail(id);
-    } else if (state.screen === 'detail') {
-      const act = detailActions[state.detailAction];
-      if (!act) return;
-      if (act.dataset.act === 'play') playGame();
-      else if (act.dataset.act === 'fav') toggleFav();
+      const id = currentTileId();
+      if (id) { state.detailId = id; playGame(); }
     } else if (state.screen === 'settings') {
       activateSetting(state.setFocus);
     } else if (state.screen === 'pair') {
@@ -371,8 +405,7 @@
   }
 
   function backAction() {
-    if (state.screen === 'detail') closeDetail();
-    else if (state.screen === 'pair') closePair();
+    if (state.screen === 'pair') closePair();
     else if (state.screen === 'settings') closeSettings();
     else if (state.screen === 'home') sfx.back();
   }
@@ -382,7 +415,6 @@
 
   function openPair() {
     if (state.screen === 'pair') return;
-    if (state.screen === 'detail') closeDetailSilent();
     if (state.screen === 'settings') closeSettingsSilent();
     state.screen = 'pair';
     syncQrFab();
@@ -403,10 +435,7 @@
     sfx.back();
   }
 
-  function closeDetailSilent() {
-    detailEl.classList.remove('is-open');
-    detailEl.hidden = true;
-  }
+  function closeDetailSilent() { /* no-op */ }
   function closeSettingsSilent() {
     settingsEl.classList.remove('is-open');
     settingsEl.hidden = true;
@@ -414,13 +443,23 @@
 
   function syncQrFab() {
     const fab = $('#qrFab');
-    fab.hidden = !(state.room && (state.screen === 'home' || state.screen === 'detail'));
+    if (!fab) return;
+    const hide = state.screen === 'pair' || state.screen === 'settings' || state.screen === 'game';
+    fab.classList.toggle('is-hidden', hide);
+    const fi = $('#qrFabImg');
+    if (fi && !fi.src) {
+      fi.src = (typeof ARENA_QR !== 'undefined')
+        ? ARENA_QR
+        : '/api/qr?data=' + encodeURIComponent(location.origin + '/');
+    }
   }
 
   function updateRoomUI() {
     if (!state.room) return;
-    $('#roomLabel').textContent = state.room;
-    $('#roomCode').textContent = state.room.split('').join(' ');
+    const rl = $('#roomLabel');
+    if (rl) rl.textContent = state.room;
+    const rc = $('#roomCode');
+    if (rc) rc.textContent = state.room.split('').join(' ');
     const url = location.origin + '/controller.html?room=' + state.room;
     $('#pairUrl').textContent = url;
     const img = $('#qrImg');
@@ -433,7 +472,8 @@
     img.src = '/api/qr?data=' + encodeURIComponent(url);
     const fabImg = $('#qrFabImg');
     if (fabImg) fabImg.src = img.src;
-    $('#qrFabCode').textContent = state.room;
+    const fc = $('#qrFabCode');
+    if (fc) fc.textContent = state.room;
     syncQrFab();
   }
 
@@ -471,7 +511,6 @@
 
   function openSettings() {
     if (state.screen === 'settings') return;
-    if (state.screen === 'detail') closeDetailSilent();
     if (state.screen === 'pair') { pairEl.classList.remove('is-open'); pairEl.hidden = true; }
     state.screen = 'settings';
     syncQrFab();
@@ -530,16 +569,7 @@
   function nav(dir) {
     if (state.screen === 'boot') { finishBoot(); return; }
     if (state.screen === 'home') navHome(dir);
-    else if (state.screen === 'detail') {
-      if (dir === 'left' || dir === 'right') {
-        state.detailAction = clamp(state.detailAction + (dir === 'right' ? 1 : -1), 0, detailActions.length - 1);
-        updateDetailFocus();
-        sfx.nav();
-      } else if (dir === 'up' || dir === 'down') {
-        // volver a la biblioteca
-        closeDetail();
-      }
-    } else if (state.screen === 'settings') navSettings(dir);
+    else if (state.screen === 'settings') navSettings(dir);
     else if (state.screen === 'pair') {
       if (dir) sfx.nav();
     }
@@ -601,24 +631,36 @@
   homeEl.addEventListener('click', (e) => {
     const tile = e.target.closest('[data-game]');
     if (!tile) return;
-    state.row = Number(tile.dataset.r);
-    state.col = Number(tile.dataset.c);
-    moveFocus(false);
-    openDetail(tile.dataset.game);
+    const ci = Number(tile.dataset.c);
+    if (ci !== state.col) {
+      /* portada de costado → se centra (selección de lado a lado) */
+      state.row = 0;
+      state.col = ci;
+      moveFocus();
+      sfx.nav();
+      return;
+    }
+    state.detailId = tile.dataset.game;
+    playGame();
+  });
+  homeEl.addEventListener('mouseover', (e) => {
+    const tile = e.target.closest('[data-game]');
+    if (!tile) return;
+    const ci = Number(tile.dataset.c);
+    if (ci === state.col) return;
+    state.row = 0;
+    state.col = ci;
+    moveFocus();
   });
 
   $('#btnBack').addEventListener('click', closeDetail);
-  $('#detailActions').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-act]');
-    if (!b) return;
-    state.detailAction = detailActions.indexOf(b);
-    updateDetailFocus();
-    if (b.dataset.act === 'play') playGame(); else toggleFav();
-  });
-
-  $('#roomChip').addEventListener('click', openPair);
-  $('#qrFab').addEventListener('click', openPair);
+  const dc = $('#detailCover');
+  if (dc) dc.addEventListener('click', () => playGame());
   $('#gearChip').addEventListener('click', openSettings);
+  const qf = $('#qrFab');
+  if (qf) qf.addEventListener('click', openPair);
+  const cc = $('#ctrlChip');
+  if (cc) cc.addEventListener('click', openPair);
   $('#pairClose').addEventListener('click', closePair);
   $('#setClose').addEventListener('click', closeSettings);
   pairEl.addEventListener('click', (e) => { if (e.target === pairEl) closePair(); });
@@ -836,8 +878,10 @@
   function finishBoot() {
     if (state.bootDone) return;
     state.bootDone = true;
-    $('#boot').classList.add('gone');
-    setTimeout(() => { $('#boot').hidden = true; }, 600);
+    const bootEl = $('#boot');
+    bootEl.classList.add('is-hidden');
+    setTimeout(() => { bootEl.hidden = true; }, 700);
+    try { sessionStorage.setItem('nx_intro_seen', '1'); } catch (_) { /* ok */ }
     state.screen = 'home';
     syncQrFab();
     moveFocus(false);
@@ -846,7 +890,7 @@
 
   function init() {
     const about = $('#aboutVersion');
-    if (about) about.textContent = 'NEXO · ' + PB_VERSION;
+    if (about) about.textContent = PB_VERSION;
     const vt = $('#verTag');
     if (vt) vt.textContent = PB_VERSION;
     renderHome();
@@ -854,7 +898,20 @@
     setInterval(tickClock, 15000);
     syncSoundSwitch();
     initNet();
-    setTimeout(finishBoot, 1400);
+
+    // Splash estilo POPUPS: una vez por sesión, clic para saltar, auto a los820ms
+    const bootEl = $('#boot');
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let introSeen = false;
+    try { introSeen = sessionStorage.getItem('nx_intro_seen') === '1'; } catch (_) { /* ok */ }
+    if (introSeen || reduced) {
+      if (bootEl) { bootEl.classList.add('is-hidden'); bootEl.hidden = true; }
+      finishBoot();
+    } else {
+      if (bootEl) bootEl.addEventListener('click', finishBoot);
+      /* animaciones ~0.82s +1s de retención del logo + fundido suave */
+      setTimeout(finishBoot, 1820);
+    }
   }
 
   init();

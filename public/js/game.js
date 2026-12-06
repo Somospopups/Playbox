@@ -1,5 +1,5 @@
 /* ============================================================
-   NEXO — runtime de juegos emulados (RetroKit + FBNeo/MAME)
+   Playbox — runtime de juegos emulados (RetroKit + FBNeo/MAME)
    window.NexoGame.start(game) / .exit() / .setButton(player, btn, down)
    ============================================================ */
 window.NexoGame = (function () {
