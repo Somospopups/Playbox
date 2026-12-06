@@ -11,6 +11,8 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const QRCode = require('qrcode');
+const { Readable } = require('stream');
+const { pipeline } = require('stream/promises');
 
 const PORT = process.env.PORT || 3000;
 const ROOM_TTL_MS = 1000 * 60 * 60 * 6;      // sala viva hasta 6 h sin consola
@@ -138,7 +140,7 @@ function roomControllers(room) {
 /* ---------------- HTTP ---------------- */
 
 /* ---------- ROMs y emulador (uso personal) ---------- */
-const ROMS_DIR = path.join(__dirname, 'roms');
+const ROMS_DIR = process.env.PB_ROMS_DIR || path.join(__dirname, 'roms');
 // Copia parcheada y commiteada (public/vendor): el delete de EJS_Runtime del
 // original sin try/catch rompía la segunda partida (var global = non-configurable).
 const RETROKIT_DIST = path.join(__dirname, 'public', 'vendor', 'retrokit');
@@ -146,6 +148,10 @@ const RETROKIT_DIST = path.join(__dirname, 'public', 'vendor', 'retrokit');
 // Juegos emulados que este servidor puede servir (el detalle vive en public/js/games.js)
 const EMU_GAMES = [
   { id: 'ssriders', rom: 'ssriders.zip', cores: ['fbneo', 'mame2003_plus'] },
+  { id: 'captain', rom: 'captcom.zip', cores: ['fbneo', 'mame2003_plus'] },
+  { id: 'cadillacs', rom: 'cadillacs.zip', cores: ['fbneo', 'mame2003_plus'] },
+  { id: 'mslug3', rom: 'mslug3.zip', cores: ['fbneo', 'mame2003_plus'] },
+  { id: 'simpsons', rom: 'simpsons.zip', cores: ['fbneo', 'mame2003_plus'] },
 ];
 
 app.use('/roms', express.static(ROMS_DIR, { dotfiles: 'ignore' }));
@@ -402,6 +408,90 @@ setInterval(() => {
   }
 }, 60000);
 
+/* ---------- Sync de ROMs desde la carpeta de Drive del dueño ----------
+ * El dueño sube zips a su carpeta compartida; el servidor los baja solo al
+ * arrancar y cada 2 min, y los escribe directo en ROMS_DIR (sin pasar por
+ * /api/rom-upload: así no pesa el límite de 40 MB — mslug3 = 80 MB).
+ * Fuente permanente: la carpeta que el dueño compartió con la IA. */
+const DRIVE_FOLDER_ID = '16DwFj3XYlIMl7GQT1uHj2-EXVcoaEWAk';
+const DRIVE_ROM_MAP = [
+  { re: /sunset\s*riders/i, rom: 'ssriders.zip' },
+  { re: /captain\s*commando|capitan\s*comando/i, rom: 'captcom.zip' },
+  { re: /cadillacs/i, rom: 'cadillacs.zip' },
+  { re: /metal\s*slug\s*3/i, rom: 'mslug3.zip' },
+  { re: /simpsons/i, rom: 'simpsons.zip' },
+];
+const DRIVE_SYNC_MS = 120000; // cada 2 min
+const SYNC_MANIFEST = path.join(ROMS_DIR, '.drive-sync.json');
+
+async function listDriveFiles() {
+  const url = `https://drive.google.com/embeddedfolderview?id=${DRIVE_FOLDER_ID}#list`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
+  if (!res.ok) throw new Error('listado HTTP ' + res.status);
+  const html = await res.text();
+  const ids = [...html.matchAll(/id="entry-([A-Za-z0-9_-]+)"/g)].map((m) => m[1]);
+  const titles = [...html.matchAll(/flip-entry-title">([^<]+)<\/div>/g)].map((m) => m[1]);
+  return ids.map((id, i) => ({ id, title: titles[i] || '' }));
+}
+
+async function downloadDriveZip(fileId, dest) {
+  const url = `https://drive.usercontent.google.com/download?id=${fileId}&export=download&confirm=t`;
+  const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(600000) });
+  if (!res.ok || !res.body) throw new Error('descarga HTTP ' + res.status);
+  const tmp = path.join(path.dirname(dest), '.' + path.basename(dest) + '.tmp');
+  await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(tmp));
+  const st = fs.statSync(tmp);
+  const fd = fs.openSync(tmp, 'r');
+  const magic = Buffer.alloc(2);
+  fs.readSync(fd, magic, 0, 2, 0);
+  fs.closeSync(fd);
+  if (st.size < 1024 || magic.toString('latin1') !== 'PK') {
+    fs.unlinkSync(tmp);
+    throw new Error('el archivo bajado no es un zip válido');
+  }
+  fs.renameSync(tmp, dest);
+  return st.size;
+}
+
+let driveSyncBusy = false;
+async function syncDriveRoms() {
+  if (driveSyncBusy) return;
+  driveSyncBusy = true;
+  try {
+    const files = await listDriveFiles();
+    let manifest = {};
+    try { manifest = JSON.parse(fs.readFileSync(SYNC_MANIFEST, 'utf8')); } catch { /* primera vez */ }
+    let bajados = 0;
+    for (const { re, rom } of DRIVE_ROM_MAP) {
+      const entry = files.find((f) => re.test(f.title) && /\.zip$/i.test(f.title));
+      if (!entry) continue; // todavía no lo subió
+      const dest = path.join(ROMS_DIR, rom);
+      let local = 0;
+      try { local = fs.statSync(dest).size; } catch { /* falta */ }
+      const man = manifest[rom];
+      if (local > 1024 && man && man.id === entry.id && man.size === local) continue; // al día
+      console.log(`[drive] bajando ${rom} ← "${entry.title}"…`);
+      try {
+        const size = await downloadDriveZip(entry.id, dest);
+        manifest[rom] = { id: entry.id, size, at: new Date().toISOString() };
+        bajados++;
+        console.log(`[drive] ${rom} listo (${size} bytes)`);
+      } catch (e) {
+        console.warn(`[drive] no se pudo bajar ${rom}: ${e.message}`);
+      }
+    }
+    if (bajados) fs.writeFileSync(SYNC_MANIFEST, JSON.stringify(manifest, null, 2));
+    console.log(`[drive] sync ok (${bajados} bajados, ${Object.keys(manifest).length} en manifiesto)`);
+  } catch (e) {
+    console.warn('[drive] sync falló:', e.message);
+  } finally {
+    driveSyncBusy = false;
+  }
+}
+
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`NEXO escuchando en http://0.0.0.0:${PORT}`);
+  try { fs.mkdirSync(ROMS_DIR, { recursive: true }); } catch { /* ya existe */ }
+  syncDriveRoms();
+  setInterval(syncDriveRoms, DRIVE_SYNC_MS);
 });

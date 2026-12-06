@@ -7,6 +7,8 @@ roms/*.zip
 roms/*.7z
 roms/*.bin
 roms/*.rom
+roms/*.tmp
+roms/.drive-sync.json
 
 # entorno / sistema
 .env
