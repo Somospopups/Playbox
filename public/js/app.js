@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v007 · 06/12/2026';
+  const PB_VERSION = 'v008 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -812,6 +812,27 @@
   }
 
   /* ---------------- arranque ---------------- */
+  /* restaurar el ROM al servidor desde este navegador si falta (despliegue nuevo) */
+  async function autoRestoreRom() {
+    if (!window.NexoIDB) return;
+    try {
+      const r = await fetch('/api/games');
+      if (!r.ok) return;
+      const { games } = await r.json();
+      for (const g of games) {
+        if (g.ready) continue;
+        const saved = await NexoIDB.getRom(g.rom);
+        if (!saved || !saved.bytes || !saved.pin) continue;
+        const up = await fetch('/api/rom-upload?name=' + encodeURIComponent(g.rom), {
+          method: 'POST',
+          headers: { 'x-rom-pin': saved.pin, 'content-type': 'application/zip' },
+          body: saved.bytes,
+        });
+        if (up.ok) toast('«' + g.rom + '» restaurado de este navegador ✓', 'info');
+      }
+    } catch { /* ok */ }
+  }
+
   function finishBoot() {
     if (state.bootDone) return;
     state.bootDone = true;
@@ -820,6 +841,7 @@
     state.screen = 'home';
     syncQrFab();
     moveFocus(false);
+    autoRestoreRom();
   }
 
   function init() {

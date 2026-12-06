@@ -73,6 +73,7 @@
     <a class="back" href="/">← Volver a la consola</a>
   </div>
 
+<script src="/js/idb.js"></script>
 <script>
 (async () => {
   const $ = (s) => document.querySelector(s);
@@ -105,7 +106,13 @@
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error ' + res.status);
-      msg('¡Listo! ' + data.name + ' guardado (' + Math.round(data.size / 1024) + ' KB). Volvé a la consola y probá el juego.', 'ok');
+      // copia en este navegador: tras cada despliegue la consola la restaura sola
+      try {
+        const buf = await file.arrayBuffer();
+        if (window.NexoIDB) await NexoIDB.saveRom(data.name, buf, pin);
+        localStorage.setItem('nexo.romPin', pin);
+      } catch { /* ok */ }
+      msg('¡Listo! ' + data.name + ' guardado (' + Math.round(data.size / 1024) + ' KB) y guardado en este navegador para restaurarse solo. Volvé a la consola y probá el juego.', 'ok');
       const r = await fetch('/api/games');
       const { games } = await r.json();
       $('#estado').innerHTML = 'En el servidor: ' + games.map((g) =>

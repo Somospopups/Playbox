@@ -108,10 +108,25 @@ window.NexoGame = (function () {
         if (opts.onReady) opts.onReady();
       });
 
-      // Traer el ROM desde nuestra carpeta
+      // Traer el ROM desde nuestra carpeta (con restauración automática)
       const romName = game.emulator.rom;
       overlay(true, { title: 'Cargando ' + game.title + '…', sub: 'Descargando ' + romName });
-      const res = await fetch('/roms/' + encodeURIComponent(romName));
+      let res = await fetch('/roms/' + encodeURIComponent(romName));
+      if (!res.ok && window.NexoIDB) {
+        // el servidor no lo tiene (despliegue nuevo): restaurar desde este navegador
+        const saved = await NexoIDB.getRom(romName);
+        if (saved && saved.bytes && saved.pin) {
+          overlay(true, { title: 'Cargando ' + game.title + '…', sub: 'Restaurando ' + romName + ' desde este navegador' });
+          try {
+            const up = await fetch('/api/rom-upload?name=' + encodeURIComponent(romName), {
+              method: 'POST',
+              headers: { 'x-rom-pin': saved.pin, 'content-type': 'application/zip' },
+              body: saved.bytes,
+            });
+            if (up.ok) res = await fetch('/roms/' + encodeURIComponent(romName));
+          } catch { /* ok */ }
+        }
+      }
       if (!res.ok) {
         const enNube = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
         overlay(true, {
@@ -127,6 +142,10 @@ window.NexoGame = (function () {
       }
       const romBytes = await res.arrayBuffer();
       if (destroyed) return;
+      // guardar copia en este navegador para próximos despliegues
+      try {
+        if (window.NexoIDB) NexoIDB.saveRom(romName, romBytes, localStorage.getItem('nexo.romPin') || '');
+      } catch { /* ok */ }
 
       overlay(true, { title: 'Cargando ' + game.title + '…', sub: 'Arrancando ' + currentCore });
       await emu.load(romBytes, {
