@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v026 · 06/12/2026';
+  const PB_VERSION = 'v027 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -945,7 +945,6 @@
     const bootEl = $('#boot');
     bootEl.classList.add('is-hidden');
     setTimeout(() => { bootEl.hidden = true; }, 700);
-    try { sessionStorage.setItem('nx_intro_seen', '1'); } catch (_) { /* ok */ }
     state.screen = 'home';
     syncQrFab();
     moveFocus(false);
@@ -963,18 +962,16 @@
     syncSoundSwitch();
     initNet();
 
-    // Splash estilo POPUPS: una vez por sesión, clic para saltar, auto a los820ms
+    // Intro POPUPS en cada carga: se puede saltar con clic/botón; respeta movimiento reducido.
     const bootEl = $('#boot');
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let introSeen = false;
-    try { introSeen = sessionStorage.getItem('nx_intro_seen') === '1'; } catch (_) { /* ok */ }
-    if (introSeen || reduced) {
+    if (reduced) {
       if (bootEl) { bootEl.classList.add('is-hidden'); bootEl.hidden = true; }
       finishBoot();
     } else {
       if (bootEl) bootEl.addEventListener('click', finishBoot);
-      /* animaciones ~0.82s +1s de retención del logo + fundido suave */
-      setTimeout(finishBoot, 1820);
+      /* deja ver la entrada de POPUPS y el INSERT COIN antes de cargar el launcher */
+      setTimeout(finishBoot, 2800);
     }
   }
 

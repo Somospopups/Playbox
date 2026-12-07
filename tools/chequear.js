@@ -112,7 +112,10 @@ check('Perfiles de mando móvil', () => {
   if (index.includes('class="masthead-title"') || !index.includes('<time id="clock">') || !app.includes('<span>JUGAR</span>') || !app.includes('<span>VOLVER</span>')) throw new Error('falta retirar el masthead antiguo o la leyenda A/B correcta');
   if (!css.includes('height:78%; background:transparent') || !css.includes('object-fit: contain !important')) throw new Error('las etiquetas de portada conservan bandas oscuras');
   if (!css.includes('.uni-titles { top:10.5%; }') || !css.includes('.screen-body { top:41.5%; }')) throw new Error('falta elevar el contenido y separar el título de las carátulas');
-  ok('caja 3D completa; carátulas sin bandas oscuras; hora limpia, leyenda A/B correcta y título despejado');
+  if (!css.includes('translateY(clamp(-34px,-3.6vh,-18px))') || !css.includes('bootArcadeDrift')) throw new Error('falta centrar miniaturas/descripción o el fondo animado de la intro');
+  if (!index.includes('assets/popups/logo-mark.png') || !index.includes('assets/popups/logo-wordmark.png') || !index.includes('INSERT COIN')) throw new Error('falta la animación de marca POPUPS o el INSERT COIN');
+  if (!app.includes('setTimeout(finishBoot, 2800)') || app.includes("sessionStorage.getItem('nx_intro_seen')")) throw new Error('la intro POPUPS debe mostrarse en cada carga, excepto con movimiento reducido');
+  ok('caja 3D completa; carátulas sin bandas oscuras; miniaturas centradas, intro POPUPS e INSERT COIN activos');
 });
 
 /* 7. nada raro staged si hay repo */
