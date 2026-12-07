@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v029 · 06/12/2026';
+  const PB_VERSION = 'v030 · 07/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -85,6 +85,21 @@
 
   /* ---------------- biblioteca ---------------- */
   const getGame = (id) => GAMES.find((g) => g.id === id);
+
+  /* Catálogo dinámico: si el servidor tiene fuente drive, reemplaza el fallback.
+     Si no hay (legacy / Drive caído), GAMES sigue siendo el estático. */
+  async function loadCatalog() {
+    try {
+      const r = await fetch('/api/catalog', { cache: 'no-store' });
+      if (!r.ok) return;
+      const data = await r.json();
+      if (!data || data.source !== 'drive' || !Array.isArray(data.games)) return;
+      GAMES = data.games;
+      if (state.col > GAMES.length - 1) state.col = Math.max(0, GAMES.length - 1);
+      state.heroId = null;
+      if (state.screen === 'home' || state.screen === 'boot') renderHome();
+    } catch { /* fallback controlado: queda el catálogo estático */ }
+  }
 
   function flowList() {
     /* carrusel único: arcade primero, después familia */
@@ -622,6 +637,9 @@
       renderHome();
       toast('Favoritos borrados', 'info');
       sfx.back();
+    } else if (kind === 'admin') {
+      sfx.confirm();
+      location.href = '/admin';
     }
   }
 
@@ -759,10 +777,11 @@
     if (alt) { window.NexoGame.retry(alt); sfx.confirm(); }
   });
   setItems.forEach((el, i) => {
-    if (el.dataset.set === 'sound') {
+    if (el.dataset.set === 'sound' || el.dataset.set === 'admin') {
       el.addEventListener('click', (e) => {
         // el switch ya tiene su propio handler; evitar doble toggle por burbujeo
-        if (!e.target.closest('#swSound')) activateSetting(i);
+        if (e.target.closest('#swSound')) return;
+        activateSetting(i);
       });
     }
   });
@@ -957,6 +976,7 @@
     const vt = $('#verTag');
     if (vt) vt.textContent = PB_VERSION;
     renderHome();
+    loadCatalog();
     tickClock();
     setInterval(tickClock, 15000);
     syncSoundSwitch();

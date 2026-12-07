@@ -17,3 +17,6 @@ roms/.drive-sync.json
 
 # archivos locales de prueba
 test-output/
+
+# caché local del catálogo Drive (manifiesto + assets; nunca secretos)
+data/

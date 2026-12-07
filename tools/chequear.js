@@ -27,7 +27,19 @@ check('Sintaxis JavaScript', () => {
     'public/js/game.js',
     'public/js/games.js',
     'public/js/idb.js',
+    'public/js/admin.js',
+    'lib/systems.js',
+    'lib/manifest.js',
+    'lib/drive.js',
+    'lib/drive-mock.js',
+    'lib/catalog.js',
   ];
+  const testDir = path.join(root, 'test');
+  if (fs.existsSync(testDir)) {
+    for (const f of fs.readdirSync(testDir)) {
+      if (f.endsWith('.test.js')) archivos.push('test/' + f);
+    }
+  }
   for (const f of archivos) {
     execSync(`node --check "${path.join(root, f)}"`, { stdio: 'pipe' });
     ok(f);
@@ -137,6 +149,62 @@ check('git status limpio de ROMs', () => {
     if (/staged con ROMs/.test(e.message)) throw e;
     ok('sin staged (ok)');
   }
+});
+
+/* 8. admin de juegos + Google Drive cableados y honestos */
+check('Admin y Google Drive', () => {
+  const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
+  const drive = fs.readFileSync(path.join(root, 'lib/drive.js'), 'utf8');
+  const index = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'public/js/app.js'), 'utf8');
+  const games = fs.readFileSync(path.join(root, 'public/js/games.js'), 'utf8');
+  const admin = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
+  const adminJs = fs.readFileSync(path.join(root, 'public/js/admin.js'), 'utf8');
+  const setup = fs.readFileSync(path.join(root, 'GOOGLE-DRIVE-SETUP.md'), 'utf8');
+  const systems = require(path.join(root, 'lib/systems.js'));
+
+  const piezas = [
+    'public/admin.html',
+    'public/js/admin.js',
+    'lib/systems.js',
+    'lib/manifest.js',
+    'lib/drive.js',
+    'lib/drive-mock.js',
+    'lib/catalog.js',
+    'GOOGLE-DRIVE-SETUP.md',
+  ];
+  for (const p of piezas) {
+    if (!fs.existsSync(path.join(root, p))) throw new Error('falta ' + p);
+    ok(p);
+  }
+
+  // todo archivo de test debe estar en el script "test" de package.json
+  const pkgTest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts.test;
+  for (const f of fs.readdirSync(path.join(root, 'test'))) {
+    if (f.endsWith('.test.js') && !pkgTest.includes('test/' + f)) {
+      throw new Error('test/' + f + ' no está incluido en npm test');
+    }
+  }
+  ok('npm test ejecuta todos los archivos de test/');
+
+  if (!server.includes("'/auth/google/callback'")) throw new Error('falta la ruta /auth/google/callback');
+  if (!server.includes('PB_DISABLE_DRIVE_SYNC')) throw new Error('falta el modo de test que apaga syncDriveRoms');
+  if (!server.includes('PB_CATALOG_SOURCE')) throw new Error('falta el interruptor de fuente PB_CATALOG_SOURCE');
+  if (!server.includes("require.main === module")) throw new Error('server.js debe poder requerirse sin escuchar ni sincronizar');
+  if (!drive.includes('drive.file')) throw new Error('el scope de OAuth debe ser drive.file');
+  if (!drive.includes("prompt', 'consent'") && !drive.includes('prompt=consent')) throw new Error('OAuth debe pedir consent para obtener refresh token');
+  if (!setup.includes('https://playbox-k815.onrender.com/auth/google/callback')) throw new Error('GOOGLE-DRIVE-SETUP.md debe citar el callback exacto');
+  if (!admin.includes('id="createForm"') || !adminJs.includes('/api/admin/games')) throw new Error('el admin no está cableado a la API');
+  if (!index.includes('data-set="admin"')) throw new Error('falta el acceso al admin desde Ajustes');
+  if (!app.includes('loadCatalog()') || !app.includes("data.source !== 'drive'")) throw new Error('falta la carga controlada del catálogo dinámico');
+  if (!games.includes('let GAMES')) throw new Error('GAMES debe ser `let` para poder reemplazarse');
+
+  if (!systems.SYSTEMS.arcade.verified) throw new Error('arcade debe quedar como verificado');
+  for (const id of ['nes', 'snes', 'genesis', 'gb', 'gba']) {
+    if (!systems.SYSTEMS[id]) throw new Error('falta el sistema ' + id);
+    if (systems.SYSTEMS[id].verified) throw new Error(id + ' está marcado como verificado sin estarlo');
+  }
+  ok('arcade verificado; nes/snes/genesis/gb/gba marcados sin verificar; OAuth drive.file con callback exacto');
 });
 
 console.log('\n' + (fallos ? `FALLÓ: ${fallos} chequeo(s)` : 'TODO OK ✓'));

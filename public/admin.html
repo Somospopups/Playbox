@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Playbox · Admin</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #10161d;
+      --panel2: #161e27;
+      --line: #263140;
+      --text: #d7e2ea;
+      --muted: #8b9aab;
+      --acc: #72ff8c;
+      --acc2: #10b981;
+      --warn: #fbbf24;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      padding: 24px 18px 60px;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+    header h1 { font-size: 20px; margin: 0; color: var(--acc); }
+    header .ver { color: var(--muted); font-size: 12.5px; }
+    header a { color: var(--acc); text-decoration: none; font-size: 13.5px; margin-left: auto; }
+    h2 { font-size: 15px; color: var(--acc); margin: 26px 0 10px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: 12px; padding: 16px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .kv { background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; }
+    .kv b { display: block; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+    .kv span { font-size: 14px; }
+    .ok { color: var(--acc); }
+    .bad { color: var(--err); }
+    .warn { color: var(--warn); }
+    .muted { color: var(--muted); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    label { display: block; font-size: 12.5px; color: var(--muted); margin: 10px 0 4px; }
+    input[type=text], input[type=number], select, textarea {
+      width: 100%; background: var(--panel2); color: var(--text);
+      border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font: inherit;
+    }
+    textarea { min-height: 74px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: 1px solid var(--acc2); border-color: var(--acc2); }
+    input[type=file] { width: 100%; color: var(--muted); font-size: 13px; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+    @media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
+    .btn {
+      background: var(--acc2); color: #04120a; border: 0; border-radius: 9px;
+      padding: 10px 16px; font: inherit; font-weight: 700; cursor: pointer;
+    }
+    .btn:hover { filter: brightness(1.1); }
+    .btn.ghost { background: transparent; color: var(--acc); border: 1px solid var(--line); font-weight: 600; }
+    .btn.danger { background: #7f1d1d; color: #fecaca; }
+    .btn.mini { padding: 6px 10px; font-size: 12.5px; border-radius: 7px; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .game {
+      display: flex; gap: 12px; align-items: center; background: var(--panel);
+      border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;
+    }
+    .game img { width: 74px; height: 54px; object-fit: cover; border-radius: 7px; background: var(--panel2); }
+    .game .meta { flex: 1; min-width: 0; }
+    .game .meta b { display: block; font-size: 14.5px; }
+    .game .meta small { color: var(--muted); font-size: 12.5px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .badge {
+      display: inline-block; font-size: 11px; padding: 1.5px 7px; border-radius: 99px;
+      border: 1px solid var(--line); color: var(--muted); margin-left: 6px; vertical-align: middle;
+    }
+    .badge.v { color: var(--acc); border-color: rgba(114,255,140,.4); }
+    .badge.u { color: var(--warn); border-color: rgba(251,191,36,.4); }
+    .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+    #msg { min-height: 22px; font-size: 13.5px; margin: 8px 0; }
+    #msg.err { color: var(--err); }
+    #msg.ok { color: var(--acc); }
+    .note { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+    .ext { font-family: ui-monospace, monospace; font-size: 12px; color: var(--acc); }
+    dialog {
+      background: var(--panel); color: var(--text); border: 1px solid var(--line);
+      border-radius: 14px; padding: 20px; min-width: min(480px, 92vw);
+    }
+    dialog::backdrop { background: rgba(0,0,0,.6); }
+    dialog h3 { margin: 0 0 6px; color: var(--acc); font-size: 16px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Playbox · Admin</h1>
+      <span class="ver" id="verTag"></span>
+      <a href="/">← Volver al launcher</a>
+    </header>
+
+    <div id="msg" role="status"></div>
+
+    <h2>Estado</h2>
+    <div class="card">
+      <div class="grid">
+        <div class="kv"><b>Fuente del launcher</b><span id="stSource">…</span></div>
+        <div class="kv"><b>Google Drive</b><span id="stDrive">…</span></div>
+        <div class="kv"><b>Carpeta</b><span id="stFolder" class="muted">—</span></div>
+        <div class="kv"><b>Juegos en el manifiesto</b><span id="stGames">—</span></div>
+        <div class="kv"><b>Última sincronización</b><span id="stSync" class="muted">—</span></div>
+        <div class="kv"><b>Último error</b><span id="stError" class="muted">ninguno</span></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="btnConnect">Conectar Google</button>
+        <button class="btn ghost" id="btnResync">Descargar todo al servidor</button>
+        <span class="muted" id="resyncInfo"></span>
+      </div>
+      <p class="note" id="driveNote"></p>
+    </div>
+
+    <h2>Nuevo juego</h2>
+    <form class="card" id="createForm" autocomplete="off">
+      <div class="cols">
+        <div>
+          <label for="fTitle">Título *</label>
+          <input type="text" id="fTitle" name="title" maxlength="80" required placeholder="Sunset Riders">
+          <label for="fId">Id (opcional — se genera del título)</label>
+          <input type="text" id="fId" name="id" maxlength="64" placeholder="sunset-riders">
+          <label for="fSystem">Sistema *</label>
+          <select id="fSystem" name="system" required></select>
+          <p class="note" id="sysNote"></p>
+          <label for="fGenre">Género</label>
+          <input type="text" id="fGenre" name="genre" maxlength="40" placeholder="Run &amp; Gun">
+        </div>
+        <div>
+          <label for="fYear">Año</label>
+          <input type="number" id="fYear" name="year" min="1970" max="2036" placeholder="1991">
+          <label for="fPlayers">Jugadores</label>
+          <input type="text" id="fPlayers" name="players" maxlength="12" placeholder="1–4">
+          <div id="coreRomRow">
+            <label for="fCoreRom">Nombre de set en el core (solo arcade, opcional)</label>
+            <input type="text" id="fCoreRom" name="coreRom" maxlength="120" placeholder="captcomm.zip">
+          </div>
+          <label for="fDesc">Descripción</label>
+          <textarea id="fDesc" name="desc" maxlength="1000" placeholder="Elegí un personaje y derrotá a la banda…"></textarea>
+        </div>
+      </div>
+      <div class="cols">
+        <div>
+          <label for="fRom">ROM * <span class="ext" id="romExts"></span></label>
+          <input type="file" id="fRom" name="rom" accept=".zip,.7z,.nes,.smc,.sfc,.fig,.md,.smd,.gen,.bin,.gb,.gbc,.gba,.fds,.unf" required>
+          <label for="fCover">Portada * (jpg/png/webp, máx 8 MB)</label>
+          <input type="file" id="fCover" name="cover" accept=".jpg,.jpeg,.png,.webp" required>
+        </div>
+        <div>
+          <label>Capturas (hasta 4, opcional)</label>
+          <input type="file" id="fShot1" name="shot1" accept=".jpg,.jpeg,.png,.webp">
+          <input type="file" id="fShot2" name="shot2" accept=".jpg,.jpeg,.png,.webp" style="margin-top:6px">
+          <input type="file" id="fShot3" name="shot3" accept=".jpg,.jpeg,.png,.webp" style="margin-top:6px">
+          <input type="file" id="fShot4" name="shot4" accept=".jpg,.jpeg,.png,.webp" style="margin-top:6px">
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" type="submit" id="btnCreate">Crear juego</button>
+        <span class="muted">Los archivos primero se guardan en Drive y recién después se publica el manifiesto.</span>
+      </div>
+    </form>
+
+    <h2>Biblioteca</h2>
+    <div id="gamesList"><p class="muted">Cargando…</p></div>
+  </div>
+
+  <dialog id="dlgEdit">
+    <h3>Editar juego</h3>
+    <form method="dialog" id="editForm">
+      <input type="hidden" id="eId">
+      <label for="eTitle">Título</label>
+      <input type="text" id="eTitle" maxlength="80" required>
+      <label for="eSystem">Sistema</label>
+      <select id="eSystem"></select>
+      <label for="eGenre">Género</label>
+      <input type="text" id="eGenre" maxlength="40">
+      <label for="eYear">Año</label>
+      <input type="number" id="eYear" min="1970" max="2036">
+      <label for="ePlayers">Jugadores</label>
+      <input type="text" id="ePlayers" maxlength="12">
+      <label for="eCoreRom">Nombre de set en el core</label>
+      <input type="text" id="eCoreRom" maxlength="120">
+      <label for="eDesc">Descripción</label>
+      <textarea id="eDesc" maxlength="1000"></textarea>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" value="save">Guardar</button>
+        <button class="btn ghost" value="cancel" formnovalidate>Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgAssets">
+    <h3>Portada y capturas</h3>
+    <form method="dialog" id="assetsForm">
+      <input type="hidden" id="aId">
+      <label>Nueva portada (dejar vacío para mantener)</label>
+      <input type="file" id="aCover" accept=".jpg,.jpeg,.png,.webp">
+      <label>Capturas (reemplazan la posición elegida)</label>
+      <input type="file" id="aShot1" accept=".jpg,.jpeg,.png,.webp">
+      <input type="file" id="aShot2" accept=".jpg,.jpeg,.png,.webp" style="margin-top:6px">
+      <input type="file" id="aShot3" accept=".jpg,.jpeg,.png,.webp" style="margin-top:6px">
+      <input type="file" id="aShot4" accept=".jpg,.jpeg,.png,.webp" style="margin-top:6px">
+      <div class="row" style="margin-top:14px">
+        <button class="btn" value="save">Subir</button>
+        <button class="btn ghost" value="cancel" formnovalidate>Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgRom">
+    <h3>Cambiar ROM</h3>
+    <form method="dialog" id="romForm">
+      <input type="hidden" id="rId">
+      <p class="note" id="rNote"></p>
+      <label>Nuevo ROM</label>
+      <input type="file" id="rFile" required>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" value="save">Subir</button>
+        <button class="btn ghost" value="cancel" formnovalidate>Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/admin.js"></script>
+</body>
+</html>

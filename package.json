@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node tools/chequear.js"
+    "test": "node tools/chequear.js && node --test test/systems.test.js test/manifest.test.js test/catalog.test.js test/admin-api.test.js"
   },
   "engines": {
     "node": ">=18"
@@ -13,6 +13,7 @@
   "license": "MIT",
   "dependencies": {
     "@grimmdev/retrokit": "^0.4.22",
+    "busboy": "^1.6.0",
     "express": "^4.21.2",
     "qrcode": "^1.5.4",
     "ws": "^8.18.0"

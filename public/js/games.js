@@ -1,5 +1,7 @@
-/* Playbox — biblioteca (solo los juegos que faltan en cada etapa) */
-const GAMES = [
+/* Playbox — biblioteca (solo los juegos que faltan en cada etapa)
+   `let` porque /api/catalog puede reemplazarla por el catálogo dinámico
+   (fuente drive); si no hay, queda este fallback estático. */
+let GAMES = [
   /* ——— ARCADE · MAME ——— */
   {
     id: 'ssriders',

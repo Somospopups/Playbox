@@ -8,11 +8,16 @@ const express = require('express');
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const crypto = require('crypto');
+const busboy = require('busboy');
 const { WebSocketServer } = require('ws');
 const QRCode = require('qrcode');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
+const { createCatalog } = require('./lib/catalog');
+const { listSystems } = require('./lib/systems');
+const { LIMITS } = require('./lib/manifest');
 
 const PORT = process.env.PORT || 3000;
 const ROOM_TTL_MS = 1000 * 60 * 60 * 6;      // sala viva hasta 6 h sin consola
@@ -95,7 +100,9 @@ app.get('/api/logout', (req, res) => {
 });
 
 /* Portal: todo lo demás exige la cookie de sesión */
-const AUTH_PUBLIC = new Set(['/login', '/api/login', '/api/logout', '/api/health']);
+// /auth/google/callback queda público en el portal porque llega desde Google;
+// la ruta misma exige la sesión admin y valida el state (ver abajo).
+const AUTH_PUBLIC = new Set(['/login', '/api/login', '/api/logout', '/api/health', '/auth/google/callback']);
 app.use((req, res, next) => {
   if (AUTH_PUBLIC.has(req.path)) return next();
   if (authCookieOk(authGetCookie(req))) return next();
@@ -145,6 +152,19 @@ const ROMS_DIR = process.env.PB_ROMS_DIR || path.join(__dirname, 'roms');
 // original sin try/catch rompía la segunda partida (var global = non-configurable).
 const RETROKIT_DIST = path.join(__dirname, 'public', 'vendor', 'retrokit');
 
+/* ---------- Catálogo dinámico (Google Drive, con fallback) ----------
+ * PB_DRIVE_MOCK=1        → adaptador en memoria (tests, cero red).
+ * PB_CATALOG_SOURCE      → 'legacy' (default: catálogo estático + sync scraping
+ *                          intactos) | 'drive' (el launcher sirve el manifiesto).
+ * PB_DISABLE_DRIVE_SYNC  → apaga el sync scraping viejo (tests / migración). */
+const driveAdapter = process.env.PB_DRIVE_MOCK === '1'
+  ? require('./lib/drive-mock')
+  : require('./lib/drive');
+const DATA_DIR = process.env.PB_DATA_DIR || path.join(__dirname, 'data');
+const catalog = createCatalog(driveAdapter, { cacheDir: DATA_DIR, romsDir: ROMS_DIR });
+const CATALOG_SOURCE = String(process.env.PB_CATALOG_SOURCE || '').toLowerCase() === 'drive' ? 'drive' : 'legacy';
+const DRIVE_SYNC_DISABLED = !!process.env.PB_DISABLE_DRIVE_SYNC;
+
 // Juegos emulados que este servidor puede servir (el detalle vive en public/js/games.js)
 const EMU_GAMES = [
   { id: 'ssriders', rom: 'ssriders.zip', cores: ['fbneo', 'mame2003_plus'] },
@@ -158,7 +178,23 @@ app.use('/roms', express.static(ROMS_DIR, { dotfiles: 'ignore' }));
 app.use('/vendor/retrokit', express.static(RETROKIT_DIST));
 
 // Estado de los ROMs: la consola pregunta qué está listo para jugar
-app.get('/api/games', (req, res) => {
+app.get('/api/games', async (req, res) => {
+  if (CATALOG_SOURCE === 'drive') {
+    try {
+      const man = await catalog.requireManifest();
+      const games = man.games.map((g) => {
+        let ready = false;
+        let size = 0;
+        try {
+          const st = fs.statSync(path.join(ROMS_DIR, g.files.rom.name));
+          ready = st.isFile() && st.size > 1024;
+          size = st.size;
+        } catch { /* falta bajarlo al servidor */ }
+        return { id: g.id, rom: g.files.rom.name, cores: [g.emulator.core, g.emulator.altCore].filter(Boolean), ready, size };
+      });
+      return res.json({ games });
+    } catch { /* sin Drive ni copia local: seguimos con el catálogo estático */ }
+  }
   const games = EMU_GAMES.map((g) => {
     let ready = false;
     let size = 0;
@@ -234,6 +270,333 @@ app.get('/api/qr', async (req, res) => {
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, rooms: rooms.size });
 });
+
+/* ================= OAuth de Google (admin, scope drive.file) ================= */
+const oauthStates = new Map();
+const OAUTH_STATE_MS = 10 * 60 * 1000;
+
+function htmlEsc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+function cookieHash(raw) {
+  return crypto.createHash('sha256').update(String(raw || '')).digest('hex');
+}
+function localOkReq(req) {
+  return reqIsTls(req) || /^(localhost|127\.0\.0\.1|\[?::1\]?)$/.test(String(req.hostname || ''));
+}
+function newOAuthState(req) {
+  const st = crypto.randomBytes(16).toString('base64url');
+  oauthStates.set(st, { exp: Date.now() + OAUTH_STATE_MS, cookie: cookieHash(authGetCookie(req)) });
+  const now = Date.now();
+  for (const [k, v] of oauthStates) if (v.exp < now) oauthStates.delete(k);
+  return st;
+}
+function consumeOAuthState(req, st) {
+  const key = String(st || '');
+  const rec = oauthStates.get(key);
+  if (!rec) return false;
+  oauthStates.delete(key);
+  if (rec.exp < Date.now()) return false;
+  const cur = Buffer.from(cookieHash(authGetCookie(req)));
+  const got = Buffer.from(rec.cookie);
+  return cur.length === got.length && crypto.timingSafeEqual(cur, got);
+}
+function renderOAuthPage(res, { title, lines = [], token = '', status = 200 }) {
+  res.status(status);
+  res.set('Cache-Control', 'no-store');
+  const items = lines.map((l) => '<li>' + htmlEsc(l) + '</li>').join('');
+  const tokenBlock = token
+    ? '<p><b>Refresh token (se muestra una sola vez):</b></p>' +
+      '<input id="tok" readonly value="' + htmlEsc(token) + '" style="width:100%;font-family:monospace;padding:8px;box-sizing:border-box">' +
+      '<p>Copialo ahora a <b>Render → Environment → GOOGLE_REFRESH_TOKEN</b>. ' +
+      'No lo compartas: el servidor no lo guarda en disco y esta página no se vuelve a mostrar.</p>' +
+      '<button onclick="navigator.clipboard.writeText(document.getElementById(\'tok\').value).then(()=>this.textContent=\'Copiado \u2713\')">Copiar token</button>'
+    : '';
+  res.type('html').send(
+    '<!doctype html><html lang="es"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>Playbox · ' + htmlEsc(title) + '</title>' +
+    '<style>body{background:#0b0f14;color:#d7ffe2;font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 20px;line-height:1.5}' +
+    'h1{color:#72ff8c;font-size:20px}li{margin:6px 0}button{background:#10b981;color:#04120a;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer}' +
+    'a{color:#72ff8c}</style></head><body><h1>' + htmlEsc(title) + '</h1>' +
+    '<ul>' + items + '</ul>' + tokenBlock +
+    '<p><a href="/admin">Volver al admin</a></p></body></html>'
+  );
+}
+
+app.get('/auth/google', (req, res) => {
+  if (!driveAdapter.isConfigured()) {
+    return res.status(400).json({ error: 'OAuth sin configurar: faltan GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REDIRECT_URI' });
+  }
+  if (!localOkReq(req)) return res.status(400).json({ error: 'Conexión insegura: usá HTTPS (o localhost)' });
+  res.redirect(driveAdapter.authUrl(newOAuthState(req)));
+});
+
+app.get('/auth/google/callback', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!authCookieOk(authGetCookie(req))) {
+    return renderOAuthPage(res, {
+      title: 'Falta la sesión',
+      status: 401,
+      lines: ['Este enlace solo funciona con la sesión del admin abierta.', 'Entrá a Playbox y abrí "Conectar Google" desde el admin.'],
+    });
+  }
+  if (!localOkReq(req)) {
+    return renderOAuthPage(res, { title: 'Conexión insegura', status: 400, lines: ['Usá HTTPS (o localhost) para conectar Google.'] });
+  }
+  if (req.query.error) {
+    const denied = String(req.query.error) === 'access_denied';
+    return renderOAuthPage(res, {
+      title: denied ? 'Conexión cancelada' : 'Error de Google',
+      status: denied ? 200 : 400,
+      lines: [denied ? 'Cancelaste el permiso en Google. Nada cambió.' : 'Google devolvió: ' + String(req.query.error).slice(0, 120)],
+    });
+  }
+  if (!consumeOAuthState(req, req.query.state)) {
+    return renderOAuthPage(res, {
+      title: 'Enlace inválido',
+      status: 400,
+      lines: ['El state no coincide con esta sesión (enlace viejo o manipulado). Volvé a intentar desde el admin.'],
+    });
+  }
+  const code = String(req.query.code || '');
+  if (!code) {
+    return renderOAuthPage(res, { title: 'Falta el código', status: 400, lines: ['Google no devolvió el código de autorización.'] });
+  }
+  try {
+    const tok = await driveAdapter.exchangeCode(code);
+    let folderLine = '';
+    try {
+      const f = await driveAdapter.ensureLibrary();
+      folderLine = 'Carpeta de la biblioteca lista: "' + f.name + '".';
+    } catch (e) {
+      folderLine = 'Atención: no se pudo crear la carpeta de la biblioteca (' + (e.message || e) + ').';
+    }
+    if (tok.refreshToken) {
+      renderOAuthPage(res, {
+        title: 'Google conectado ✓',
+        lines: [folderLine, 'El servidor ya puede usar Drive con alcance drive.file (solo archivos de Playbox).'],
+        token: tok.refreshToken,
+      });
+    } else {
+      renderOAuthPage(res, {
+        title: 'Google conectado ✓',
+        lines: [folderLine, 'Google no devolvió un refresh token nuevo; si ya tenés GOOGLE_REFRESH_TOKEN en Render, queda todo listo.'],
+      });
+    }
+  } catch (e) {
+    renderOAuthPage(res, { title: 'No se pudo conectar', lines: [e.message || String(e)] });
+  }
+});
+
+/* ================= API del admin (sesión exigida por el portal) ================= */
+function sendErr(res, e) {
+  const status = e && e.status ? e.status : 500;
+  res.status(status).json({ error: (e && e.message) || 'Error interno', errors: (e && e.errors) || undefined });
+}
+
+function receiveUpload(req, { maxFileBytes, maxFiles }) {
+  return new Promise((resolve, reject) => {
+    let bb;
+    try {
+      bb = busboy({ headers: req.headers, limits: { fileSize: maxFileBytes, files: maxFiles, fields: 30, fieldSize: 8192 } });
+    } catch (e) {
+      reject({ status: 400, message: 'subida inválida: ' + e.message });
+      return;
+    }
+    const fields = {};
+    const files = [];
+    let pending = 0;
+    let parsingDone = false;
+    let failed = '';
+    let settled = false;
+
+    function cleanup() {
+      for (const f of files) {
+        if (f && f.tmp) { try { fs.unlinkSync(f.tmp); } catch { /* ya fue */ } }
+      }
+      files.length = 0;
+    }
+    function finish(err) {
+      if (settled) return;
+      settled = true;
+      if (err) { cleanup(); reject(err); }
+      else resolve({ fields, files, cleanup });
+    }
+    function maybe() {
+      if (parsingDone && pending === 0) finish(failed ? { status: 400, message: failed } : null);
+    }
+
+    bb.on('field', (name, value) => { fields[String(name)] = String(value).slice(0, 8000); });
+    bb.on('filesLimit', () => { failed = failed || 'demasiados archivos en la subida'; });
+    bb.on('fieldsLimit', () => { failed = failed || 'demasiados campos en la subida'; });
+    bb.on('file', (name, stream, info) => {
+      pending++;
+      const field = String(name);
+      const tmp = path.join(os.tmpdir(), 'pb-up-' + crypto.randomBytes(6).toString('hex') + '.tmp');
+      const out = fs.createWriteStream(tmp);
+      let size = 0;
+      let tooBig = false;
+      stream.on('data', (c) => { size += c.length; });
+      stream.on('limit', () => { tooBig = true; });
+      stream.on('error', () => { failed = failed || 'error al recibir un archivo'; });
+      out.on('error', () => { failed = failed || 'no se pudo escribir el archivo temporal'; });
+      out.on('close', () => {
+        pending--;
+        if (tooBig) {
+          try { fs.unlinkSync(tmp); } catch { /* ya fue */ }
+          failed = failed || ('el archivo "' + (info.filename || field) + '" supera ' + Math.round(maxFileBytes / (1024 * 1024)) + ' MB');
+        } else if (failed) {
+          try { fs.unlinkSync(tmp); } catch { /* ya fue */ }
+        } else {
+          files.push({ field, filename: String(info.filename || ''), mime: String(info.mimeType || ''), tmp, size });
+        }
+        maybe();
+      });
+      stream.pipe(out);
+    });
+    bb.on('error', (e) => finish({ status: 400, message: 'subida inválida: ' + e.message }));
+    bb.on('close', () => { parsingDone = true; maybe(); });
+    req.on('aborted', () => finish({ status: 400, message: 'subida cancelada' }));
+    req.pipe(bb);
+  });
+}
+
+function pickUploadFiles(files) {
+  const byField = { shots: [] };
+  for (const f of files) {
+    if (f.field === 'rom') byField.rom = f;
+    else if (f.field === 'cover') byField.cover = f;
+    else if (/^shot[1-4]$/.test(f.field)) byField.shots.push(f);
+  }
+  byField.shots.sort((a, b) => a.field.localeCompare(b.field));
+  return byField;
+}
+
+app.get('/api/admin/systems', (req, res) => {
+  res.json({ systems: listSystems() });
+});
+
+app.get('/api/admin/drive/status', async (req, res) => {
+  try { res.json(await catalog.status()); } catch (e) { sendErr(res, e); }
+});
+
+app.get('/api/admin/games', async (req, res) => {
+  try { res.json({ games: await catalog.listGames() }); } catch (e) { sendErr(res, e); }
+});
+
+app.post('/api/admin/games', async (req, res) => {
+  let up;
+  try {
+    up = await receiveUpload(req, { maxFileBytes: LIMITS.romBytes, maxFiles: 6 });
+  } catch (e) { return sendErr(res, e); }
+  try {
+    const by = pickUploadFiles(up.files);
+    if (!by.rom) return res.status(400).json({ error: 'Falta el ROM' });
+    const game = await catalog.createGame(up.fields, { rom: by.rom, cover: by.cover || null, shots: by.shots });
+    res.status(201).json({ game });
+  } catch (e) {
+    sendErr(res, e);
+  } finally {
+    up.cleanup();
+  }
+});
+
+app.patch('/api/admin/games/:id', (req, res) => {
+  catalog.updateGame(req.params.id, req.body || {})
+    .then((game) => res.json({ game }))
+    .catch((e) => sendErr(res, e));
+});
+
+app.delete('/api/admin/games/:id', (req, res) => {
+  catalog.deleteGame(req.params.id)
+    .then((r) => res.json(r))
+    .catch((e) => sendErr(res, e));
+});
+
+app.post('/api/admin/games/:id/rom', async (req, res) => {
+  let up;
+  try {
+    up = await receiveUpload(req, { maxFileBytes: LIMITS.romBytes, maxFiles: 1 });
+  } catch (e) { return sendErr(res, e); }
+  try {
+    const by = pickUploadFiles(up.files);
+    if (!by.rom) return res.status(400).json({ error: 'Falta el ROM' });
+    const r = await catalog.setRom(req.params.id, { rom: by.rom });
+    res.json({ game: r.game, warnings: r.warnings });
+  } catch (e) {
+    sendErr(res, e);
+  } finally {
+    up.cleanup();
+  }
+});
+
+app.post('/api/admin/games/:id/assets', async (req, res) => {
+  let up;
+  try {
+    up = await receiveUpload(req, { maxFileBytes: LIMITS.imageBytes, maxFiles: 5 });
+  } catch (e) { return sendErr(res, e); }
+  try {
+    const by = pickUploadFiles(up.files);
+    if (!by.cover && by.shots.length === 0) {
+      return res.status(400).json({ error: 'Falta la portada o alguna captura' });
+    }
+    const r = await catalog.setAssets(req.params.id, { cover: by.cover || null, shots: by.shots });
+    res.json({ game: r.game, warnings: r.warnings });
+  } catch (e) {
+    sendErr(res, e);
+  } finally {
+    up.cleanup();
+  }
+});
+
+app.post('/api/admin/resync', async (req, res) => {
+  try { res.json({ resync: await catalog.resyncStart() }); } catch (e) { sendErr(res, e); }
+});
+
+app.get('/api/admin/resync', async (req, res) => {
+  try {
+    const s = await catalog.status();
+    res.json({ resync: s.resync });
+  } catch (e) { sendErr(res, e); }
+});
+
+/* ================= Catálogo para el launcher ================= */
+// /admin como archivo explícito: sin esto el fallback SPA devuelve index.html
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
+app.get('/api/catalog', async (req, res) => {
+  if (CATALOG_SOURCE !== 'drive') return res.json({ source: 'legacy' });
+  try {
+    const games = await catalog.listFrontend();
+    res.json({ source: 'drive', games });
+  } catch (e) {
+    // sin Drive ni copia local: el frontend conserva su catálogo estático
+    res.json({ source: 'drive', unavailable: true, error: e.message || String(e) });
+  }
+});
+
+/* Assets del catálogo: caché local + descarga bajo demanda desde Drive */
+app.get('/library/:id/:file', async (req, res) => {
+  const id = String(req.params.id);
+  const file = String(req.params.file);
+  if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id) || !/^(portada|shot[1-4])\.(jpg|jpeg|png|webp)$/.test(file)) {
+    return res.status(404).json({ error: 'no existe' });
+  }
+  try {
+    const p = await catalog.ensureAsset(id, file);
+    if (!p) return res.status(404).json({ error: 'no existe' });
+    res.sendFile(p);
+  } catch {
+    res.status(404).json({ error: 'no existe' });
+  }
+});
+
+/* ============================================================ */
 
 // SPA fallback: sólo rutas "de página" (sin extensión). Los archivos que no
 // existen (p.ej. /roms/ssriders.zip) tienen que caer en 404 de verdad — si no,
@@ -398,6 +761,7 @@ const heartbeat = setInterval(() => {
     ws.ping();
   }
 }, 30000);
+heartbeat.unref();
 wss.on('close', () => clearInterval(heartbeat));
 
 // GC de salas huérfanas (creadas sin consola)
@@ -406,7 +770,7 @@ setInterval(() => {
   for (const [code, room] of rooms) {
     if (!room.console && now - room.lastSeen > ROOM_TTL_MS) rooms.delete(code);
   }
-}, 60000);
+}, 60000).unref();
 
 /* ---------- Sync de ROMs desde la carpeta de Drive del dueño ----------
  * El dueño sube zips a su carpeta compartida; el servidor los baja solo al
@@ -455,6 +819,7 @@ async function downloadDriveZip(fileId, dest) {
 
 let driveSyncBusy = false;
 async function syncDriveRoms() {
+  if (DRIVE_SYNC_DISABLED) return;
   if (driveSyncBusy) return;
   driveSyncBusy = true;
   try {
@@ -489,9 +854,18 @@ async function syncDriveRoms() {
   }
 }
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`NEXO escuchando en http://0.0.0.0:${PORT}`);
-  try { fs.mkdirSync(ROMS_DIR, { recursive: true }); } catch { /* ya existe */ }
-  syncDriveRoms();
-  setInterval(syncDriveRoms, DRIVE_SYNC_MS);
-});
+if (require.main === module) {
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`NEXO escuchando en http://0.0.0.0:${PORT}`);
+    try { fs.mkdirSync(ROMS_DIR, { recursive: true }); } catch { /* ya existe */ }
+    if (DRIVE_SYNC_DISABLED) {
+      console.log('[drive] sync scraping desactivado (PB_DISABLE_DRIVE_SYNC)');
+    } else {
+      syncDriveRoms();
+      setInterval(syncDriveRoms, DRIVE_SYNC_MS);
+    }
+    console.log(`[catalogo] fuente: ${CATALOG_SOURCE}${driveAdapter.isConfigured() ? ' (OAuth configurado)' : ''}`);
+  });
+}
+
+module.exports = { app, server, catalog, EMU_GAMES, driveAdapter };
