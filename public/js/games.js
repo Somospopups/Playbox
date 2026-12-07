@@ -29,7 +29,7 @@ const GAMES = [
     cover: 'assets/covers/ss-captain.jpg',
     shots: ['assets/shots/captain-1.jpg', 'assets/shots/captain-2.jpg', 'assets/shots/captain-3.jpg', 'assets/shots/captain-4.jpg'],
     desc: 'El capitán y su escuadrón limpiarán la ciudad del crimen, año20XX. Cuatro héroes, súper golpes y mucha nostalgia Capcom.',
-    emulator: { system: 'arcade', core: 'fbneo', altCore: 'mame2003_plus', rom: 'captcom.zip', maxPlayers: 4 },
+    emulator: { system: 'arcade', core: 'fbneo', altCore: 'mame2003_plus', rom: 'captcom.zip', coreRom: 'captcomm.zip', maxPlayers: 4 },
   },
   {
     id: 'cadillacs',
@@ -44,7 +44,7 @@ const GAMES = [
     cover: 'assets/covers/ss-cadillacs.jpg',
     shots: ['assets/shots/cadillacs-1.jpg', 'assets/shots/cadillacs-2.jpg', 'assets/shots/cadillacs-3.jpg', 'assets/shots/cadillacs-4.jpg'],
     desc: 'Dinosaurios en una Tierra del futuro y cuatro héroes con Cadillac. Clásico Capcom de escuadrón, basado en el cómic de Moebius.',
-    emulator: { system: 'arcade', core: 'fbneo', altCore: 'mame2003_plus', rom: 'cadillacs.zip', maxPlayers: 4 },
+    emulator: { system: 'arcade', core: 'fbneo', altCore: 'mame2003_plus', rom: 'cadillacs.zip', coreRom: 'dino.zip', maxPlayers: 4 },
   },
   {
     id: 'mslug3',

@@ -155,7 +155,9 @@ window.NexoGame = (function () {
 
       overlay(true, { title: 'Cargando ' + game.title + '…', sub: 'Arrancando ' + currentCore });
       await emu.load(romBytes, {
-        fileName: romName,
+        // FBNeo reconoce estos CPS1 sets por sus nombres de catálogo oficiales.
+        // El nombre físico local/cloud se mantiene como romName para no pedir otra subida.
+        fileName: (game.emulator && game.emulator.coreRom) || romName,
         system: (game.emulator && game.emulator.system) || 'arcade',
         core: currentCore,
       });

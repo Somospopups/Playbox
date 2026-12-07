@@ -86,6 +86,7 @@ check('Perfiles de mando móvil', () => {
   const controller = fs.readFileSync(path.join(root, 'public/controller.html'), 'utf8');
   const app = fs.readFileSync(path.join(root, 'public/js/app.js'), 'utf8');
   const game = fs.readFileSync(path.join(root, 'public/js/game.js'), 'utf8');
+  const games = fs.readFileSync(path.join(root, 'public/js/games.js'), 'utf8');
   const family = fs.readFileSync(path.join(root, 'public/controllers/family-sega.html'), 'utf8');
   const mame = fs.readFileSync(path.join(root, 'public/controllers/mame.html'), 'utf8');
   for (const f of ['family-sega.html', 'mame.html']) {
@@ -95,6 +96,7 @@ check('Perfiles de mando móvil', () => {
   if (!app.includes("system: controllerProfile(state.game)") || !app.includes("if (/mame|arcade|fbneo|neogeo/.test(source))")) throw new Error('el juego no comunica el perfil del mando');
   for (const key of ['button1:', 'button6:', 'coin:', "a: 'ACTION_RIGHT'", "l: 'L1'"]) if (!game.includes(key)) throw new Error('mapeo RetroKit faltante: ' + key);
   if (!family.includes('skin-sega') || !family.includes('snesExtension') || !family.includes('playboxController:true')) throw new Error('faltan perfiles Family/Sega/SNES o puente de entrada');
+  if (!games.includes("rom: 'captcom.zip', coreRom: 'captcomm.zip'") || !games.includes("rom: 'cadillacs.zip', coreRom: 'dino.zip'") || !game.includes('(game.emulator && game.emulator.coreRom) || romName')) throw new Error('falta el alias FBNeo canónico para Captain Commando/Cadillacs');
   if (!mame.includes('arcadeCabinetDeck') || !mame.includes('portraitNotice{display:none!important}') || !mame.includes('playboxController:true')) throw new Error('MAME no ocupa el celular o no tiene transporte adaptado');
   ok('Family/NES, Sega, SNES/Game Boy y MAME se asignan automáticamente; vistas a pantalla completa');
 });
