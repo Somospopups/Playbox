@@ -1083,3 +1083,11 @@ html, body { background: #020303; }
   .cf-item img { object-fit: contain; }
   .qr-fab img { width: 38px; height: 38px; }
 }
+
+/* v015 — centra verticalmente las cajas para evitar que el recorte del escenario tape el borde superior */
+@media (min-width: 761px) {
+  .cf-item { top: 50%; }
+}
+@media (max-width: 760px) {
+  .cf-item { top: 50%; }
+}

@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v014 · 06/12/2026';
+  const PB_VERSION = 'v015 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -142,7 +142,7 @@
       let t;
       if (off === 0) {
         /* seleccionado SIEMPRE anclado en el mismo punto fijo (más grande) */
-        t = 'translateX(0) translateZ(90px) rotateY(0deg) scale(1)';
+        t = 'translateY(-50%) translateX(0) translateZ(0) rotateY(0deg) scale(1)';
         el.style.opacity = '1';
       } else if (off > 0) {
         /* siguientes → fan a la derecha, dentro del área visible */
@@ -150,7 +150,7 @@
         const x = a * 40;
         const z = -28 - (a - 1) * 34;
         const ry = -46;
-        t = `translateX(${x}px) translateZ(${z}px) rotateY(${ry}deg) scale(${Math.max(0.7, 0.9 - a * 0.04)})`;
+        t = `translateY(-50%) translateX(${x}px) translateZ(${z}px) rotateY(${ry}deg) scale(${Math.max(0.7, 0.9 - a * 0.04)})`;
         el.style.opacity = off <= MAX_FAN ? '1' : '0';
       } else {
         /* anteriores → quedan detrás del seleccionado (no salen por la izquierda) */
@@ -158,7 +158,7 @@
         const x = -6 * a;
         const z = -110 - a * 36;
         const ry = 16;
-        t = `translateX(${x}px) translateZ(${z}px) rotateY(${ry}deg) scale(0.68)`;
+        t = `translateY(-50%) translateX(${x}px) translateZ(${z}px) rotateY(${ry}deg) scale(0.68)`;
         el.style.opacity = '0';
       }
       el.style.transform = t;
