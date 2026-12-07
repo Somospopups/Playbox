@@ -1327,3 +1327,11 @@ html:fullscreen .game-top, html:-webkit-full-screen .game-top {
 .boot-screen .pp-splash-rig .pp-ly img {
   filter:blur(.28px) brightness(.82) contrast(1.08) drop-shadow(0 0 8px rgba(112,255,143,.38));
 }
+
+/* v029 — desplaza el abanico para despejar el QR y da un último aumento de portada */
+@media (min-width:761px) {
+  .cf-item { height:min(55vh,430px); }
+}
+@media (max-height:560px) and (min-width:761px) {
+  .cf-item { height:min(50vh,300px); }
+}

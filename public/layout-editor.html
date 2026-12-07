@@ -21,7 +21,7 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:10px;mi
 </head>
 <body>
 <header>
-  <div class="brand"><div class="mark">P</div><div><strong>PLAYBOX</strong><small>Lienzo visual de la pantalla principal</small></div></div>
+  <div class="brand"><div class="mark">P</div><div><strong>PLAYBOX</strong><small>Lienzo visual de la pantalla principal · v029</small></div></div>
   <div class="actions">
     <button id="undo" title="Deshacer (Ctrl+Z)" disabled>↶ Deshacer</button>
     <button id="redo" title="Rehacer (Ctrl+Y)" disabled>↷ Rehacer</button>
@@ -49,6 +49,11 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:10px;mi
 <script>
 (() => {
   'use strict';
+  if (location.protocol === 'file:') {
+    document.body.innerHTML = '<main style="min-height:100vh;display:grid;place-items:center;background:#07100a;color:#e8f3e9;font:16px system-ui;text-align:center;padding:24px"><div><h1>Abriendo el lienzo de Playbox…</h1><p>Para mostrar y editar la pantalla real, conectando con el sitio.</p><a style="color:#77ff91" href="https://playbox-k815.onrender.com/layout-editor.html">Si no se abre, toca aquí.</a></div></main>';
+    location.replace('https://playbox-k815.onrender.com/layout-editor.html');
+    return;
+  }
   const entries=[
     {id:'clock',name:'Hora',selector:'.screen-masthead',icon:'◷'},
     {id:'devices',name:'Mando y ajustes',selector:'.float-bar',icon:'⚙'},

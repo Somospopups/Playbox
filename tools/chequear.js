@@ -107,13 +107,13 @@ check('Perfiles de mando móvil', () => {
   if (new Set(refShots.map((f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'))).size !== 4) throw new Error('las cuatro capturas de Sunset Riders no son distintas');
   if (!games.includes("assets/shots/reference/ssriders-reference-4.jpg")) throw new Error('el carrusel no carga la galería fiel de cuatro capturas');
   if (!mame.includes('arcadeCabinetDeck') || !mame.includes('portraitNotice{display:none!important}') || !mame.includes('playboxController:true') || !mame.includes('returnMenuBtn') || !mame.includes('btn:"menu"')) throw new Error('MAME no ocupa el celular, no tiene transporte adaptado o falta el botón MENÚ integrado');
-  if (!app.includes('const step = Math.min(cardWidth * 0.36, stageWidth * 0.16)') || !app.includes('const visible = layer <= 2') || !app.includes('const selectedId = currentTileId()') || !app.includes("desktopPresentation ? '52%' : '50%'") || !app.includes('translateZ(${depth}px)') || !css.includes('object-fit: contain !important')) throw new Error('falta el abanico de cinco carátulas o la selección no sigue el juego activo');
+  if (!app.includes('const step = Math.min(cardWidth * 0.36, stageWidth * 0.16)') || !app.includes('const visible = layer <= 2') || !app.includes('const selectedId = currentTileId()') || !app.includes("desktopPresentation ? '52%' : '50%'") || !app.includes('stageWidth * (desktopPresentation ? 0.58 : 0.46)') || !app.includes('translateZ(${depth}px)') || !css.includes('object-fit: contain !important')) throw new Error('falta el abanico de cinco carátulas o la selección no sigue el juego activo');
   if (!css.includes('cf-item .cf-tilt::after') || !css.includes('height:min(37vh,285px)') || !css.includes('.cf-stage, .cf-track { overflow:visible; }')) throw new Error('falta la caja 3D completa y sin recorte');
   if (index.includes('class="masthead-title"') || !index.includes('<time id="clock">') || !app.includes('<span>JUGAR</span>') || !app.includes('<span>VOLVER</span>')) throw new Error('falta retirar el masthead antiguo o la leyenda A/B correcta');
   if (!css.includes('height:78%; background:transparent') || !css.includes('object-fit: contain !important')) throw new Error('las etiquetas de portada conservan bandas oscuras');
   if (!css.includes('.uni-titles { top:10.5%; }') || !css.includes('.screen-body { top:41.5%; }')) throw new Error('falta elevar el contenido y separar el título de las carátulas');
   if (!css.includes('translateY(clamp(-34px,-3.6vh,-18px))')) throw new Error('falta centrar miniaturas/descripción en el espacio de contenido');
-  if (!css.includes('height:min(50vh,400px)') || !css.includes('left:40%; right:auto; bottom:6.5%')) throw new Error('falta agrandar las cajas y reubicar el QR según la referencia');
+  if (!css.includes('height:min(50vh,400px)') || !css.includes('height:min(55vh,430px)') || !css.includes('left:40%; right:auto; bottom:6.5%')) throw new Error('falta agrandar y desplazar a la derecha las cajas sin pisar el QR');
   if (!css.includes('z-index:100; opacity:.66; mix-blend-mode:multiply') || !css.includes('filter:blur(.22px) saturate(.78) brightness(.88)')) throw new Error('falta integrar el logo POPUPS con el filtro CRT dentro de la TV');
   if (!index.includes('assets/popups/logo-mark.png') || !index.includes('assets/popups/logo-wordmark.png') || !index.includes('INSERT COIN')) throw new Error('falta la animación de marca POPUPS o el INSERT COIN');
   if (!app.includes('setTimeout(finishBoot, 2800)') || app.includes("sessionStorage.getItem('nx_intro_seen')")) throw new Error('la intro POPUPS debe mostrarse en cada carga, excepto con movimiento reducido');
@@ -122,8 +122,8 @@ check('Perfiles de mando móvil', () => {
   const editorPath = path.join(root,'public/layout-editor.html');
   if (!fs.existsSync(editorPath)) throw new Error('falta el editor de distribución HTML');
   const editorHtml = fs.readFileSync(editorPath,'utf8');
-  if (!editorHtml.includes('playbox-layout-ajustes.css') || !editorHtml.includes('playboxCanvasHud') || !editorHtml.includes('Arrastra para moverla') || !editorHtml.includes('tiradores azules') || !editorHtml.includes('data-eye')) throw new Error('el editor tipo lienzo debe permitir arrastrar, redimensionar, ocultar y exportar');
-  ok('caja 3D completa; intro POPUPS pulsante con INSERT COIN, miniaturas centradas y editor HTML exportable');
+  if (!editorHtml.includes('playbox-layout-ajustes.css') || !editorHtml.includes('playboxCanvasHud') || !editorHtml.includes('Arrastra para moverla') || !editorHtml.includes('tiradores azules') || !editorHtml.includes('data-eye') || !editorHtml.includes("location.protocol === 'file:'") || !editorHtml.includes('playbox-k815.onrender.com/layout-editor.html')) throw new Error('el editor debe mostrar el lienzo en el sitio y permitir mover, redimensionar y ocultar');
+  ok('cajas grandes desplazadas, QR despejado, intro POPUPS integrada y editor lienzo directo');
 });
 
 /* 7. nada raro staged si hay repo */

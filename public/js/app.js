@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v028 · 06/12/2026';
+  const PB_VERSION = 'v029 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -143,10 +143,10 @@
     // Abanico de cinco carátulas: foco al frente, dos anteriores y dos siguientes.
     const stageWidth = stage.clientWidth || stage.getBoundingClientRect().width;
     const cardWidth = items[0].offsetWidth || 170;
-    const centerX = stageWidth * 0.46;
+    const desktopPresentation = window.matchMedia('(min-width: 761px)').matches;
+    const centerX = stageWidth * (desktopPresentation ? 0.58 : 0.46);
     const step = Math.min(cardWidth * 0.36, stageWidth * 0.16);
     const selectedId = currentTileId();
-    const desktopPresentation = window.matchMedia('(min-width: 761px)').matches;
     const selectedIndex = items.findIndex((el) => el.dataset.game === selectedId);
     const sel = selectedIndex >= 0 ? selectedIndex : state.col;
 
