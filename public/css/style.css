@@ -1128,3 +1128,41 @@ html:fullscreen .game-top, html:-webkit-full-screen .game-top {
   .game-top { left: 7px; right: 7px; }
   .game-legend { gap: 6px; font-size: 8px; }
 }
+
+/* v019 — carátulas claras: rail de tres posiciones, sin apilar ni cortar imágenes */
+.cf-stage {
+  overflow: hidden;
+  perspective: none;
+  perspective-origin: center;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.cf-track {
+  margin-left: 0 !important;
+  flex-basis: 100%;
+  transform-style: flat;
+}
+.cf-item {
+  transform-origin: left center;
+  backface-visibility: hidden;
+  transform-style: flat;
+}
+.cf-item .cf-tilt,
+.cf-item:hover .cf-tilt {
+  transform: none !important;
+}
+.cf-item img {
+  object-fit: contain !important;
+  object-position: center;
+  background: #050b07;
+}
+.cf-item:not(.is-focus) {
+  filter: brightness(.76) saturate(.78);
+}
+.cf-item.is-focus {
+  border-color: #7aff91;
+  box-shadow: 0 0 0 2px rgba(108,255,134,.92), 0 0 18px rgba(64,255,104,.85), 0 18px 36px rgba(0,0,0,.66);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cf-item { transition-duration: .01ms; }
+}

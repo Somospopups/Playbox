@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v018 · 06/12/2026';
+  const PB_VERSION = 'v019 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -131,46 +131,52 @@
   /* cover flow3D: cada portada se posiciona según su distancia al foco */
   function layoutFlow() {
     const items = $$('.cf-item');
-    const sel = state.col;
-    const MAX_FAN = 3; /* tres cajas posteriores visibles; reserva espacio al QR */
+    const stage = $('#cfStage');
     const n = items.length;
+    if (!n || !stage) return;
+
+    /* Rail de dos posiciones; deja una zona segura a la derecha para que el QR nunca tape una carátula. */
+    const cardWidth = items[0].getBoundingClientRect().width || 150;
+    const stageWidth = stage.clientWidth;
+    const gap = 12;
+    const safeRight = stageWidth < 760 ? 70 : 94;
+    const usableRight = Math.max(cardWidth, stageWidth - safeRight);
+    const sideScale = Math.max(0.34, Math.min(0.58, (usableRight - cardWidth - gap) / cardWidth));
+    const sideWidth = cardWidth * sideScale;
+    const focusX = Math.max(sideWidth + gap, usableRight - cardWidth);
+    const previousX = Math.max(0, focusX - sideWidth - gap);
+    const singleX = Math.max(0, (usableRight - cardWidth) / 2);
+    const canShowPrevious = previousX + sideWidth <= focusX - gap + 1;
+    const sel = state.col;
+
     items.forEach((el, i) => {
-      /* carrusel INFINITO: distancia circular (al final siguen los primeros) */
+      /* Carrusel infinito: mostramos la portada elegida y una vista previa anterior sin apilarlas. */
       let off = i - sel;
       if (off > n / 2) off -= n;
       if (off < -n / 2) off += n;
-      let t;
-      if (off === 0) {
-        /* seleccionado SIEMPRE anclado en el mismo punto fijo (más grande) */
-        t = 'translateY(-50%) translateX(0) translateZ(0) rotateY(0deg) scale(1)';
-        el.style.opacity = '1';
-      } else if (off > 0) {
-        /* siguientes → fan a la derecha, dentro del área visible */
-        const a = Math.min(off, MAX_FAN);
-        const x = a * 40;
-        const z = -28 - (a - 1) * 34;
-        const ry = -46;
-        t = `translateY(-50%) translateX(${x}px) translateZ(${z}px) rotateY(${ry}deg) scale(${Math.max(0.7, 0.9 - a * 0.04)})`;
-        el.style.opacity = off <= MAX_FAN ? '1' : '0';
-      } else {
-        /* anteriores → quedan detrás del seleccionado (no salen por la izquierda) */
-        const a = Math.min(Math.abs(off), MAX_FAN);
-        const x = -6 * a;
-        const z = -110 - a * 36;
-        const ry = 16;
-        t = `translateY(-50%) translateX(${x}px) translateZ(${z}px) rotateY(${ry}deg) scale(0.68)`;
-        el.style.opacity = '0';
-      }
-      el.style.transform = t;
-      el.style.zIndex = String(50 - Math.abs(off));
+      let x = singleX;
+      let scale = 1;
+      let visible = off === 0;
+      if (canShowPrevious && off === -1) { x = previousX; scale = sideScale; visible = true; }
+
+      el.style.opacity = visible ? (off === 0 ? '1' : '0.78') : '0';
+      el.style.pointerEvents = visible ? 'auto' : 'none';
+      el.style.transform = `translateY(-50%) translateX(${x}px) scale(${scale})`;
+      el.style.zIndex = off === 0 ? '3' : '1';
       el.classList.toggle('is-focus', off === 0);
       const tilt = el.querySelector('.cf-tilt');
-      if (tilt && off !== 0) {
+      if (tilt) {
         tilt.style.setProperty('--tiltY', '0deg');
         tilt.style.setProperty('--tiltX', '0deg');
       }
     });
   }
+
+  let flowResizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(flowResizeTimer);
+    flowResizeTimer = setTimeout(layoutFlow, 80);
+  });
 
   function renderHome() {
     const list = flowList();

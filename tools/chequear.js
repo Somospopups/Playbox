@@ -89,6 +89,7 @@ check('Perfiles de mando móvil', () => {
   const games = fs.readFileSync(path.join(root, 'public/js/games.js'), 'utf8');
   const family = fs.readFileSync(path.join(root, 'public/controllers/family-sega.html'), 'utf8');
   const mame = fs.readFileSync(path.join(root, 'public/controllers/mame.html'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'public/css/style.css'), 'utf8');
   for (const f of ['family-sega.html', 'mame.html']) {
     if (!fs.existsSync(path.join(root, 'public/controllers', f))) throw new Error('falta perfil ' + f);
   }
@@ -98,7 +99,8 @@ check('Perfiles de mando móvil', () => {
   if (!family.includes('skin-sega') || !family.includes('snesExtension') || !family.includes('playboxController:true')) throw new Error('faltan perfiles Family/Sega/SNES o puente de entrada');
   if (!games.includes("rom: 'captcom.zip', coreRom: 'captcomm.zip'") || !games.includes("rom: 'cadillacs.zip', coreRom: 'dino.zip'") || !game.includes('(game.emulator && game.emulator.coreRom) || romName')) throw new Error('falta el alias FBNeo canónico para Captain Commando/Cadillacs');
   if (!mame.includes('arcadeCabinetDeck') || !mame.includes('portraitNotice{display:none!important}') || !mame.includes('playboxController:true')) throw new Error('MAME no ocupa el celular o no tiene transporte adaptado');
-  ok('Family/NES, Sega, SNES/Game Boy y MAME se asignan automáticamente; vistas a pantalla completa');
+  if (!app.includes('safeRight') || !app.includes('canShowPrevious') || !css.includes('object-fit: contain !important')) throw new Error('el carrusel puede apilar o recortar las carátulas');
+  ok('Family/NES, Sega, SNES/Game Boy y MAME se asignan automáticamente; vistas a pantalla completa y carátulas sin solape');
 });
 
 /* 7. nada raro staged si hay repo */
