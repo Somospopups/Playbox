@@ -1194,3 +1194,26 @@ html:fullscreen .game-top, html:-webkit-full-screen .game-top {
   .cf-item .cf-tilt { overflow:hidden; border-radius:8px; }
   .cf-item img { object-fit:contain!important; }
 }
+
+
+/* v024 — estuche plástico arcade, con portada correcta siempre al frente */
+@media (min-width:761px) {
+  .cf-stage { perspective:1250px; perspective-origin:46% 50%; }
+  .cf-track { transform-style:preserve-3d; }
+  .cf-item { overflow:visible; border:2px solid #53ff7c; border-radius:13px; background:#07551f; transform-style:preserve-3d; backface-visibility:visible; }
+  .cf-item::before { left:-7px; top:7px; bottom:7px; width:7px; border-radius:7px 0 0 7px; background:linear-gradient(90deg,#052b13,#1a8e3e 36%,#75ff91 68%,#16783a); box-shadow:0 0 9px #45ff79a0; }
+  .cf-item::after { content:""; position:absolute; right:-4px; top:5px; bottom:5px; width:4px; border-radius:0 4px 4px 0; background:linear-gradient(90deg,#63f987,#0d6129); box-shadow:2px 0 6px #0008; pointer-events:none; }
+  .cf-item .cf-tilt { position:absolute; inset:0; overflow:hidden; border:2px solid #167a36; border-radius:9px; background:linear-gradient(180deg,#0a3719 0%,#0b4a20 70%,#168a3b 71%,#0b4c20 100%); box-shadow:inset 0 0 0 2px #70ff8c42,inset 0 -8px 18px #041b0c; }
+  .cf-item .cf-tilt::before { content:""; position:absolute; z-index:2; inset:0; pointer-events:none; background:linear-gradient(112deg,#ffffff20 0%,transparent 18%,transparent 78%,#6aff8a12 100%); }
+  .cf-item .cf-tilt::after { content:""; position:absolute; z-index:3; left:0; right:0; bottom:0; height:27%; pointer-events:none; border-top:1px solid #a1ffb45c; background:linear-gradient(180deg,#38b85c80,#117533a8 24%,#147d34 48%,#0a5524 100%),repeating-linear-gradient(90deg,#ffffff08 0 2px,transparent 2px 12px); box-shadow:inset 0 4px 7px #d0ffda15,inset 0 -8px 12px #03200c80; }
+  .cf-item img { position:absolute; z-index:1; left:5%; top:4%; width:90%; height:68%; object-fit:contain!important; background:#07120a; box-shadow:0 2px 8px #000a; }
+  .cf-item:not(.is-focus) { filter:brightness(.78) saturate(.88); border-color:#3be96a; box-shadow:0 0 8px #36f06b66,0 14px 26px #000c; }
+  .cf-item.is-focus { border-color:#9bffac; box-shadow:0 0 0 2px #4cff75,0 0 20px #4aff79,0 0 42px #2bff605c,0 27px 50px #000e; }
+  .cf-item.is-focus .cf-tilt { border-color:#82ff9a; box-shadow:inset 0 0 0 2px #ddffe433,inset 0 -8px 18px #041b0c; }
+}
+@media (max-width:760px) {
+  .cf-item { overflow:visible; border:2px solid #56ff7c; border-radius:10px; background:#07551f; }
+  .cf-item .cf-tilt { position:absolute; inset:0; overflow:hidden; border:2px solid #167a36; border-radius:7px; background:linear-gradient(180deg,#0a3719 0%,#0b4a20 70%,#168a3b 71%,#0b4c20 100%); }
+  .cf-item .cf-tilt::after { content:""; position:absolute; z-index:3; left:0;right:0;bottom:0;height:27%;border-top:1px solid #a1ffb45c;background:linear-gradient(180deg,#38b85c80,#117533a8 24%,#147d34 48%,#0a5524 100%);pointer-events:none; }
+  .cf-item img { position:absolute;z-index:1;left:5%;top:4%;width:90%;height:68%;object-fit:contain!important;background:#07120a; }
+}
