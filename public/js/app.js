@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v027 · 06/12/2026';
+  const PB_VERSION = 'v028 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -163,7 +163,7 @@
       const x = off * step;
 
       el.style.left = centerX + 'px';
-      el.style.top = desktopPresentation ? '24%' : '50%';
+      el.style.top = desktopPresentation ? '52%' : '50%';
       el.style.opacity = visible ? (layer === 0 ? '1' : layer === 1 ? '.92' : '.78') : '0';
       el.style.pointerEvents = visible ? 'auto' : 'none';
       el.tabIndex = visible ? 0 : -1;
@@ -965,7 +965,8 @@
     // Intro POPUPS en cada carga: se puede saltar con clic/botón; respeta movimiento reducido.
     const bootEl = $('#boot');
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
+    const editorPreview = new URLSearchParams(location.search).has('layoutEditorPreview');
+    if (reduced || editorPreview) {
       if (bootEl) { bootEl.classList.add('is-hidden'); bootEl.hidden = true; }
       finishBoot();
     } else {

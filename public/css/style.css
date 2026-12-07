@@ -1262,39 +1262,23 @@ html:fullscreen .game-top, html:-webkit-full-screen .game-top {
 }
 .boot-screen {
   background:
-    radial-gradient(ellipse at 50% 43%,rgba(49,255,104,.13),transparent 48%),
-    radial-gradient(ellipse at 50% 72%,rgba(255,177,47,.10),transparent 35%),
-    linear-gradient(180deg,#07160b 0%,#020704 100%);
-}
-.boot-arcade-bg {
-  position:absolute; z-index:0; inset:-10%; pointer-events:none;
-  opacity:.72;
-  background:
-    radial-gradient(circle at 19% 27%,#67ff871c 0 2px,transparent 3px),
-    radial-gradient(circle at 76% 34%,#ffb12f22 0 2px,transparent 3px),
-    radial-gradient(circle at 64% 78%,#67ff871a 0 2px,transparent 3px),
-    linear-gradient(#71ff8a0d 1px,transparent 1px),
-    linear-gradient(90deg,#71ff8a0d 1px,transparent 1px);
-  background-size:100% 100%,100% 100%,100% 100%,36px 36px,36px 36px;
-  mask-image:radial-gradient(ellipse at center,#000 30%,transparent 82%);
-  animation:bootArcadeDrift 14s linear infinite;
-}
-@keyframes bootArcadeDrift {
-  from { transform:translate3d(0,0,0); }
-  to { transform:translate3d(0,-18px,0); }
+    radial-gradient(ellipse at 50% 43%,rgba(12,30,16,.98) 0%,rgba(3,11,6,.99) 78%),
+    #030a05;
 }
 .boot-screen .pp-splash-rig {
   position:absolute; z-index:2; left:50%; top:15%;
   width:min(430px,74vw); transform:translateX(-50%);
   filter:drop-shadow(0 0 18px #ffb12f38);
+  animation:bootPulse 1s steps(2,end) infinite;
 }
 .boot-screen .pp-splash-rig .pp-ly img {
   mix-blend-mode:screen;
   filter:drop-shadow(0 0 9px #7aff9138);
 }
-.boot-screen .pp-splash-rig .pp-wd { animation-duration:.7s; }
-.boot-screen .pp-splash-rig .pp-mg { animation-duration:.78s; }
-.boot-screen .pp-splash-rig .pp-dw { animation-delay:.48s; }
+.boot-screen .pp-splash-rig .pp-wd,
+.boot-screen .pp-splash-rig .pp-mg,
+.boot-screen .pp-splash-rig .pp-dw,
+.boot-screen .pp-splash-rig .pp-ring { animation:none!important; opacity:1; }
 .boot-screen .pp-splash-rig .pp-ring { border-color:#ffb12f; }
 .boot-message {
   z-index:3; inset:53% 0 auto;
@@ -1318,5 +1302,28 @@ html:fullscreen .game-top, html:-webkit-full-screen .game-top {
   .boot-skip { bottom:8%; font-size:clamp(9px,2.5vw,12px); }
 }
 @media (prefers-reduced-motion:reduce) {
-  .boot-arcade-bg, .boot-skip-dot { animation:none; }
+  .boot-screen .pp-splash-rig, .boot-message, .boot-skip-dot { animation:none; }
+}
+
+/* v028 — QR al centro, cajas ampliadas y acabado CRT en el logo de arranque */
+@media (min-width:761px) {
+  .cf-item { height:min(50vh,400px); }
+  .qr-fab { left:40%; right:auto; bottom:6.5%; }
+}
+@media (max-height:560px) and (min-width:761px) {
+  .cf-item { height:min(50vh,320px); }
+  .qr-fab { bottom:6%; }
+}
+.boot-screen::after {
+  z-index:100; opacity:.66; mix-blend-mode:multiply;
+  background:
+    repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),
+    radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.40) 100%),
+    linear-gradient(180deg,rgba(70,255,116,.025),rgba(0,0,0,.10));
+}
+.boot-screen .pp-splash-rig {
+  filter:blur(.22px) saturate(.78) brightness(.88) drop-shadow(0 0 14px rgba(89,255,125,.32));
+}
+.boot-screen .pp-splash-rig .pp-ly img {
+  filter:blur(.28px) brightness(.82) contrast(1.08) drop-shadow(0 0 8px rgba(112,255,143,.38));
 }
