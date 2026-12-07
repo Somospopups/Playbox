@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#07080f">
+  <meta name="theme-color" content="#06100a">
   <meta name="color-scheme" content="dark">
-  <meta name="pb-build" content="v012">
-  <title>Playbox — tu consola en el navegador</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237c5cff'/%3E%3Ctext x='32' y='46' font-size='40' font-weight='800' font-family='Arial,Helvetica,sans-serif' fill='%23ffffff' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
+  <meta name="pb-build" content="v013">
+  <title>NEXO Arcade Launcher — Playbox</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050906' stroke='%2355ff7d' stroke-width='3'/%3E%3Ctext x='32' y='46' font-size='40' font-weight='900' font-family='monospace' fill='%2355ff7d' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -15,21 +15,21 @@
 
   <!-- Arranque — intro POPUPS (idéntica al portfolio): marca, wordmark, punto + anillo -->
   <div id="boot" class="pp-splash" aria-hidden="true" title="Tocá para continuar">
-    <div class="pp-splash-bg" aria-hidden="true"></div>
-    <div class="pp-splash-rig">
-      <div class="pp-ly pp-wd"><img src="assets/popups/logo-wordmark.png" alt=""></div>
-      <div class="pp-mg">
-        <div class="pp-ly"><img src="assets/popups/logo-mark.png" alt=""></div>
-        <div class="pp-dw"><div class="pp-ring"></div><div class="pp-dot"></div></div>
-      </div>
+    <div class="boot-screen">
+      <div class="boot-brand"><b>NEXO</b> ARCADE LAUNCHER</div>
+      <div class="boot-message">INSERT COIN<span>PRESS START</span></div>
+      <div class="boot-skip">INICIANDO SISTEMA…</div>
     </div>
-    <span class="pp-splash-skip">POPUPS · ESTUDIO DIGITAL</span>
   </div>
 
   <div id="app" class="app">
+    <div class="crt-screen" id="crtScreen">
+      <header class="screen-masthead" aria-label="NEXO Arcade Launcher">
+        <div class="masthead-title"><b>NEXO</b> ARCADE LAUNCHER</div>
+        <div class="masthead-status">SYSTEM TIME&nbsp; <time id="clock">--:--</time></div>
+      </header>
     <!-- Controles flotantes (sin barra) -->
     <div class="float-bar" aria-label="Controles">
-      <div class="chip chip-clock"><time id="clock">--:--</time></div>
       <div id="ctrlChip" class="chip chip-ctrl" title="Mandos conectados">
         <span class="ctrl-icon" aria-hidden="true">🎮</span><b id="ctrlCount">0</b>
       </div>
@@ -41,6 +41,7 @@
     <!-- QR flotante para conectar mando -->
     <button id="qrFab" class="qr-fab" title="Conectar mando (QR)" aria-label="Conectar mando con QR">
       <img id="qrFabImg" alt="QR para conectar el mando">
+      <span class="qr-fab-label">SCAN FOR GAME LIST</span>
       <span class="qr-fab-code" id="qrFabCode"></span>
     </button>
 
@@ -165,6 +166,7 @@
     </div>
 
     <div id="toasts" class="toasts" aria-live="polite"></div>
+    </div><!-- /crt-screen -->
   </div>
 
   <noscript><div class="noscript">Playbox necesita JavaScript para arrancar.</div></noscript>

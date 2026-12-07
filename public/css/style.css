@@ -803,3 +803,248 @@ html:-webkit-full-screen .game-frame {
 }
 html:fullscreen .game-top,
 html:-webkit-full-screen .game-top { padding-top: 10px; padding-bottom: 10px; }
+
+/* ============================================================
+   NEXO CRT — edición v013
+   Carcasa fotográfica + menú vivo dentro del vidrio del televisor.
+   ============================================================ */
+:root {
+  --bg0: #030805;
+  --bg1: #06100a;
+  --ink: #a8ffb7;
+  --muted: #64c77a;
+  --acc: #ffb12f;
+  --acc2: #55ff7d;
+  --hot: #ff6d49;
+  --glass: rgba(2, 12, 6, .78);
+  --glass-2: rgba(12, 34, 17, .94);
+  --stroke: rgba(93, 255, 125, .42);
+  --font: "Courier New", "Lucida Console", monospace;
+}
+html, body { background: #020303; }
+.aurora { display: none; }
+.app {
+  position: fixed; inset: 0; z-index: 1; display: block; overflow: hidden;
+  background: #030303 url("../assets/nexo-tv-shell.png") center / 100% 100% no-repeat;
+}
+.crt-screen {
+  position: absolute;
+  left: 11.9%; top: 6.1%; width: 76.2%; height: 86.3%;
+  overflow: hidden; isolation: isolate;
+  border-radius: 4.5% / 6.2%;
+  color: #a8ffb7;
+  background:
+    radial-gradient(ellipse at 50% 43%, rgba(12, 30, 16, .98) 0%, rgba(3, 11, 6, .99) 78%),
+    #030a05;
+  box-shadow: inset 0 0 34px 12px rgba(0, 0, 0, .78), 0 0 0 1px rgba(0,0,0,.8);
+}
+.crt-screen::after {
+  content: ""; position: absolute; inset: 0; z-index: 100;
+  pointer-events: none; border-radius: inherit;
+  background:
+    repeating-linear-gradient(0deg, rgba(0,0,0,.13) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 54%, rgba(0,0,0,.33) 100%);
+  opacity: .62; mix-blend-mode: screen;
+}
+.screen-masthead {
+  position: absolute; z-index: 5; left: 5.1%; top: 5.2%;
+  color: #65f786; text-shadow: 0 0 10px rgba(66,255,112,.45);
+  font-family: var(--font); text-transform: uppercase; line-height: 1.15;
+  pointer-events: none;
+}
+.masthead-title { font-size: clamp(12px, 1.65vw, 23px); font-weight: 700; letter-spacing: -.035em; }
+.masthead-title b { font-size: 1.25em; margin-right: .22em; }
+.masthead-status { margin-top: 3px; font-size: clamp(10px, 1.08vw, 15px); color: #83ef91; }
+.float-bar {
+  position: absolute; top: 5.5%; right: 4.7%; z-index: 20;
+  gap: clamp(5px, .9vw, 13px); pointer-events: auto;
+}
+.float-bar .chip, .float-bar .chip-gear {
+  padding: 4px 8px; min-width: 24px; justify-content: center;
+  border-radius: 4px; background: transparent; border: 0; color: #ffbd38;
+  box-shadow: none; backdrop-filter: none; font-size: clamp(13px, 1.35vw, 19px);
+}
+.float-bar .chip-gear { padding: 4px; }
+.float-bar .chip-gear svg { width: clamp(15px, 1.6vw, 22px); height: auto; }
+.chip-ctrl.has-ctrls { color: #70ff91; border: 0; box-shadow: 0 0 12px rgba(83,255,123,.35); }
+.ctrl-icon { font-size: 1em; filter: grayscale(1) sepia(1) saturate(4); }
+.chip b { color: inherit; }
+.home {
+  position: absolute; inset: 0; display: block; overflow: hidden;
+  padding: 0; color: #b5ffc0; background: transparent;
+}
+.launcher { position: absolute; inset: 0; min-height: 0; display: block; }
+.cf-backdrop { display: none; }
+.uni-grid { position: absolute; inset: 0; display: block; width: 100%; max-width: none; margin: 0; padding: 0; }
+.uni-titles {
+  position: absolute; left: 4.8%; right: 4%; top: 19.8%; z-index: 2;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+  text-align: left; padding: 0;
+}
+.hero-title {
+  color: #54ff74; font-family: var(--font); font-weight: 900;
+  font-size: clamp(30px, 4.7vw, 66px); line-height: .96;
+  letter-spacing: .025em; text-transform: uppercase; word-break: normal;
+  text-shadow: 0 0 4px rgba(71,255,102,.9), 0 0 19px rgba(41,255,87,.25);
+}
+.hero-meta {
+  margin-top: 5px; color: #ffb12f; font-family: var(--font);
+  font-size: clamp(12px, 1.85vw, 26px); font-weight: 700;
+  letter-spacing: -.035em; text-transform: uppercase;
+  text-shadow: 0 0 10px rgba(255,166,37,.22);
+}
+.screen-body {
+  position: absolute; left: 4.8%; right: 4.6%; top: 46%; height: 42%;
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, .8fr) minmax(0, 2fr);
+  align-items: center; gap: 1.6%; min-width: 0;
+}
+.uni-left { min-width: 0; display: block; }
+.uni-shots {
+  width: 100%; height: auto; aspect-ratio: 1;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(6px, .8vw, 12px);
+}
+.uni-shots img {
+  width: 100%; height: 100%; min-width: 0; min-height: 0; aspect-ratio: 1;
+  object-fit: cover; border-radius: 8px; border: 2px solid #65ff83;
+  box-shadow: 0 0 7px rgba(76,255,109,.9), inset 0 0 4px rgba(76,255,109,.35);
+  background: #061209;
+}
+.uni-desc {
+  align-self: center; max-width: none; color: #86f59a;
+  font-family: var(--font); font-size: clamp(10px, 1.18vw, 16px);
+  font-weight: 700; line-height: 1.17; letter-spacing: -.045em;
+  text-transform: uppercase; overflow-wrap: anywhere;
+  text-shadow: 0 0 8px rgba(62,255,105,.22);
+}
+.uni-right { min-width: 0; min-height: 0; display: block; height: 100%; }
+.cf-stage {
+  height: 100%; min-height: 0; width: 100%; padding: 0;
+  display: flex; align-items: center; justify-content: flex-start;
+  perspective: 1200px; perspective-origin: 28% 50%; overflow: hidden;
+  -webkit-mask-image: none; mask-image: none;
+}
+.cf-track {
+  width: 100%; height: 100%; flex: 0 0 100%; margin-left: 15%;
+  transform-style: preserve-3d;
+}
+.cf-item {
+  width: clamp(112px, 15.3vw, 216px); height: clamp(168px, 40vh, 306px);
+  border-radius: 13px; border: 2px solid rgba(68,255,111,.86);
+  background: #07140a; box-shadow: 0 0 10px rgba(65,255,103,.75), 0 0 27px rgba(50,255,87,.34), 0 20px 40px rgba(0,0,0,.68);
+  transition: transform .48s cubic-bezier(.22,1,.36,1), box-shadow .35s ease, filter .35s ease, border-color .25s;
+}
+.cf-item img { object-fit: cover; }
+.cf-item:not(.is-focus) { filter: brightness(.7) saturate(.9); }
+.cf-item.is-focus {
+  border-color: #7aff91; filter: none;
+  box-shadow: 0 0 0 2px rgba(108,255,134,.92), 0 0 17px rgba(64,255,104,.95), 0 0 42px rgba(47,255,87,.34), 0 25px 55px rgba(0,0,0,.72);
+}
+.cf-item:hover .cf-tilt { transform: none; }
+.cf-heart { color: #ffb12f; }
+.screen-footer {
+  position: absolute; left: 5%; bottom: 5.1%; z-index: 3;
+  display: flex; gap: clamp(14px, 2vw, 28px); align-items: center;
+  color: #ffb12f; font-size: clamp(12px, 1.55vw, 21px); font-weight: 800;
+  letter-spacing: -.04em; text-shadow: 0 0 10px rgba(255,170,33,.35);
+}
+.screen-footer b {
+  display: inline-grid; place-items: center; width: 1.2em; height: 1.2em;
+  border-radius: 50%; color: #09100a; background: #ffb12f; font-size: .86em;
+}
+.qr-fab {
+  position: absolute; right: 4.7%; bottom: 4.4%; z-index: 25;
+  gap: 3px; padding: 5px 6px 2px; border: 0; border-radius: 4px;
+  background: transparent; box-shadow: none; backdrop-filter: none;
+}
+.qr-fab:hover { transform: translateY(-2px); border: 0; box-shadow: 0 0 14px rgba(66,255,104,.45); }
+.qr-fab img {
+  width: clamp(48px, 6.6vw, 91px); height: clamp(48px, 6.6vw, 91px);
+  padding: 3px; border: 2px solid #64ff86; border-radius: 5px;
+  background: #dfffdf; box-shadow: 0 0 10px rgba(65,255,104,.72);
+}
+.qr-fab-label { color: #70ed88; font-size: clamp(8px, 1.12vw, 15px); font-weight: 700; white-space: nowrap; text-shadow: 0 0 8px rgba(60,255,96,.4); }
+.qr-fab-code { display: none; }
+.screen-masthead, .float-bar, .qr-fab, .screen-footer { font-family: var(--font); }
+/* Ventanas funcionales y juego quedan dentro del vidrio, no cubren la carcasa */
+.modal, .detail, .game-view, .loader { position: absolute; inset: 0; }
+.modal { z-index: 70; background: rgba(0,0,0,.76); backdrop-filter: blur(2px); }
+.modal-card {
+  color: #b5ffc0; background: rgba(2,12,6,.97); border: 1px solid rgba(92,255,125,.62);
+  border-radius: 8px; box-shadow: 0 0 28px rgba(49,255,94,.22), 0 25px 70px rgba(0,0,0,.7);
+}
+.modal-head { border-bottom-color: rgba(97,255,124,.25); }
+.modal-head h2, .set-item b { color: #72ff8c; }
+.steps, .set-item span, .label, .qr-status, .ctrl-list { color: #8cd99a; }
+.room-code { color: #ffb12f; }
+.qr-frame { background: #f1fff1; border-color: #63ff83; }
+.set-item { background: rgba(3,20,8,.88); border-color: rgba(98,255,130,.25); }
+.set-item.is-focus { border-color: #63ff83; background: rgba(51,255,99,.12); }
+.btn.primary { color: #07100a; background: #5cff80; border-color: #5cff80; }
+.btn.ghost, .btn.mini, .icon-btn { color: #a8ffb7; border-color: rgba(95,255,126,.45); }
+.btn:hover, .icon-btn:hover { box-shadow: 0 0 14px rgba(67,255,108,.3); }
+.game-view { z-index: 50; background: #030905; }
+.game-top, .game-legend { border-color: rgba(89,255,123,.28); }
+.game-name, .game-legend { color: #9effae; }
+.gchip { color: #76d98a; border-color: rgba(95,255,126,.3); background: rgba(1,18,6,.85); }
+.gchip.on { color: #a8ffb7; background: rgba(52,255,99,.13); border-color: #5cff80; box-shadow: 0 0 12px rgba(51,255,96,.25); }
+.game-frame { border-radius: 3px; box-shadow: 0 0 0 2px rgba(90,255,121,.6), 0 0 28px rgba(59,255,101,.2); }
+.game-overlay { background: rgba(1,8,3,.93); }
+.game-overlay-title, .loader-title { color: #71ff8b; }
+.game-overlay-sub, .loader-sub { color: #8edc9b; }
+.ring { border-color: rgba(102,255,130,.22); border-top-color: #63ff83; border-right-color: #ffb12f; }
+.toasts { top: 13%; }
+.toast { border: 1px solid rgba(93,255,125,.5); border-radius: 4px; color: #a9ffb7; background: rgba(2,12,6,.96); }
+.noscript { background: #030905; color: #a8ffb7; }
+/* Boot sequence on the same TV, in the same green phosphor palette */
+.pp-splash {
+  background: #030303 url("../assets/nexo-tv-shell.png") center / 100% 100% no-repeat;
+  display: block; transition: opacity .45s ease;
+}
+.boot-screen {
+  position: absolute; left: 11.9%; top: 6.1%; width: 76.2%; height: 86.3%;
+  overflow: hidden; border-radius: 4.5% / 6.2%;
+  background: radial-gradient(ellipse at center, #07120a 0%, #020804 76%);
+  box-shadow: inset 0 0 34px 12px rgba(0,0,0,.75);
+  color: #65ff81; font-family: var(--font); text-transform: uppercase;
+}
+.boot-screen::after { content:""; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px); }
+.boot-brand { position:absolute; left:5%; top:6%; font-size:clamp(12px,1.65vw,23px); text-shadow:0 0 12px #48ff70; }
+.boot-brand b { font-size:1.25em; }
+.boot-message { position:absolute; inset:42% 0 auto; text-align:center; color:#ffb12f; font-size:clamp(25px,5vw,68px); font-weight:900; text-shadow:0 0 20px rgba(255,177,47,.48); animation:bootPulse 1s steps(2,end) infinite; }
+.boot-message span { display:block; margin-top:12px; font-size:.32em; color:#71ff8a; }
+.boot-skip { position:absolute; left:5%; bottom:6%; color:#69ed82; font-size:clamp(10px,1.1vw,15px); }
+@keyframes bootPulse { 50% { opacity:.55; } }
+
+@media (max-width: 760px) {
+  .crt-screen { left: 2.5%; top: 15%; width: 95%; height: 70%; border-radius: 5% / 7%; }
+  .app, .pp-splash { background-size: cover; background-position: center; }
+  .screen-masthead { left: 5%; top: 4%; }
+  .masthead-title { font-size: clamp(10px, 3.2vw, 15px); }
+  .masthead-status { font-size: clamp(9px, 2.6vw, 12px); }
+  .float-bar { top: 4%; right: 4%; gap: 2px; }
+  .float-bar .chip, .float-bar .chip-gear { font-size: 12px; }
+  .uni-titles { top: 18%; }
+  .hero-title { font-size: clamp(22px, 6.4vw, 38px); }
+  .hero-meta { font-size: clamp(10px, 2.7vw, 15px); }
+  .screen-body { left: 4%; right: 4%; top: 39%; height: 50%; grid-template-columns: 1.15fr .85fr; grid-template-rows: 1fr auto; gap: 3%; }
+  .uni-left { grid-column: 1; grid-row: 1; align-self: center; }
+  .uni-desc { grid-column: 2; grid-row: 1; font-size: clamp(8px, 2vw, 12px); }
+  .uni-right { grid-column: 1 / -1; grid-row: 2; height: 100%; min-height: 0; }
+  .cf-track { margin-left: 10%; }
+  .cf-item { width: clamp(78px, 18vw, 120px); height: clamp(112px, 25vh, 160px); }
+  .screen-footer { left: 5%; bottom: 3%; font-size: clamp(9px, 2.4vw, 13px); }
+  .qr-fab { right: 4%; bottom: 2%; }
+  .qr-fab img { width: 38px; height: 38px; }
+  .qr-fab-label { font-size: 7px; }
+  .boot-screen { left: 2.5%; top: 15%; width: 95%; height: 70%; }
+  .boot-brand { font-size: clamp(10px,3.2vw,15px); }
+  .boot-message { font-size: clamp(25px,8vw,48px); }
+}
+@media (max-height: 560px) and (min-width: 761px) {
+  .crt-screen { top: 4%; height: 91%; }
+  .uni-titles { top: 19%; }
+  .screen-body { top: 45%; height: 42%; }
+  .cf-item { height: min(39vh, 230px); }
+  .uni-shots { max-height: 100%; }
+}

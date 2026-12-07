@@ -13,7 +13,7 @@ const GAMES = [
     color2: '#b91c1c',
     cover: 'assets/covers/ss-sunset.jpg',
     shots: ['assets/shots/ssriders-1.jpg', 'assets/shots/ssriders-2.jpg', 'assets/shots/ssriders-3.jpg', 'assets/shots/ssriders-4.jpg'],
-    desc: 'Vaqueros contra las bandas más peligrosas del Lejano Oeste. Hasta 4 jugadores simultáneos — cada celular es un jugador.',
+    desc: 'Choose from Billy, Cormano, Steve, Bob. Defeat the Meinkilly Gang in the Wild West. Co-op supported. Insert coin.',
     emulator: { system: 'arcade', core: 'fbneo', altCore: 'mame2003_plus', rom: 'ssriders.zip', maxPlayers: 4 },
   },
   {

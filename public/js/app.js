@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v012 · 06/12/2026';
+  const PB_VERSION = 'v013 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -117,7 +117,7 @@
       loader.src = g.cover;
     }
     heroTitle.textContent = g.title;
-    $('#heroMeta').textContent = g.year + '  ·  ' + g.players + (g.players === '1' ? ' jugador' : ' jugadores');
+    $('#heroMeta').textContent = g.year + '  ·  ' + g.players + ' PLAYERS  ·  ' + g.genre.toUpperCase();
     const shotsEl = $('#uniShots');
     if (shotsEl) {
       shotsEl.innerHTML = (g.shots || [])
@@ -142,13 +142,13 @@
       let t;
       if (off === 0) {
         /* seleccionado SIEMPRE anclado en el mismo punto fijo (más grande) */
-        t = 'translateX(0) translateZ(140px) rotateY(0deg) scale(1.14)';
+        t = 'translateX(0) translateZ(90px) rotateY(0deg) scale(1)';
         el.style.opacity = '1';
       } else if (off > 0) {
         /* siguientes → fan a la derecha, dentro del área visible */
         const a = Math.min(off, MAX_FAN);
-        const x = a * 98;
-        const z = -40 - (a - 1) * 52;
+        const x = a * 62;
+        const z = -28 - (a - 1) * 34;
         const ry = -46;
         t = `translateX(${x}px) translateZ(${z}px) rotateY(${ry}deg) scale(${Math.max(0.7, 0.9 - a * 0.04)})`;
         el.style.opacity = off <= MAX_FAN ? '1' : '0';
@@ -190,18 +190,23 @@
       <div class="launcher">
         <div class="cf-backdrop" aria-hidden="true"><img id="heroArt" alt=""></div>
         <div class="uni-grid">
-          <aside class="uni-left">
-            <div class="uni-titles">
-              <h1 class="hero-title" id="heroTitle"></h1>
-              <div class="hero-meta" id="heroMeta"></div>
-            </div>
-            <div class="uni-shots" id="uniShots" aria-label="Capturas"></div>
+          <div class="uni-titles">
+            <h1 class="hero-title" id="heroTitle"></h1>
+            <div class="hero-meta" id="heroMeta"></div>
+          </div>
+          <div class="screen-body">
+            <aside class="uni-left">
+              <div class="uni-shots" id="uniShots" aria-label="Capturas"></div>
+            </aside>
             <p class="uni-desc" id="uniDesc"></p>
-          </aside>
-          <div class="uni-right">
-            <div class="cf-stage" id="cfStage">
-              <div class="cf-track">${items}</div>
+            <div class="uni-right">
+              <div class="cf-stage" id="cfStage">
+                <div class="cf-track">${items}</div>
+              </div>
             </div>
+          </div>
+          <div class="screen-footer" aria-hidden="true">
+            <span>✥&nbsp; PLAY (A)</span><span><b>B</b>&nbsp; BACK (B)</span>
           </div>
         </div>
       </div>`;
