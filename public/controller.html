@@ -231,6 +231,13 @@
   .face.a { right: 2%; top: 12%; background: radial-gradient(circle at 35% 28%, #8fffe0, var(--acc2) 68%); }
   .face.b { left: 6%; bottom: 10%; background: radial-gradient(circle at 35% 28%, #ffa8c2, var(--hot) 68%); }
 
+  /* Mando original a pantalla completa: el perfil se carga según el juego */
+  #profileFrame{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;border:0;z-index:30;background:#100b0d;display:none;touch-action:none}
+  #profileFrame.visible{display:block}
+  #profileFsBtn{position:fixed;right:max(7px,env(safe-area-inset-right));top:max(7px,env(safe-area-inset-top));z-index:40;width:34px;height:34px;border-radius:10px;color:#fff;background:rgba(8,10,17,.76);border:1px solid rgba(255,255,255,.24);font-size:18px;display:none;backdrop-filter:blur(8px)}
+  #profileFrame.visible~#profileFsBtn{display:grid;place-items:center}
+  #pad.ready{display:none!important}
+  .wrap:has(#profileFrame.visible) header,.wrap:has(#profileFrame.visible) #pad{visibility:hidden}
   /* toast de fullscreen en el header ya cubierto */
 
   /* landscape apaisado: joysticks más grandes, hint off */
@@ -327,6 +334,8 @@
   </div>
 </div>
 
+<iframe id="profileFrame" title="Mando Playbox" allow="fullscreen; vibrate" referrerpolicy="same-origin"></iframe>
+<button id="profileFsBtn" type="button" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -392,6 +401,9 @@
   $('#fsBtn').addEventListener('click', () => {
     if (isFs()) exitFullscreen(); else goFullscreen(false);
   });
+  $('#profileFsBtn').addEventListener('click', () => {
+    if (isFs()) exitFullscreen(); else goFullscreen(false);
+  });
   document.addEventListener('fullscreenchange', syncFsClass);
   document.addEventListener('webkitfullscreenchange', syncFsClass);
 
@@ -428,6 +440,35 @@
     if (vibration && navigator.vibrate) navigator.vibrate(kind === 'confirm' ? 18 : 10);
     blip(kind === 'confirm' ? 780 : kind === 'back' ? 320 : 560, 0.05, 0.035);
   }
+
+  const profileFrame = $('#profileFrame');
+  let currentProfile = '';
+  function profileFor(system) {
+    const s = String(system || '').toLowerCase();
+    if (/mame|arcade|fbneo|neogeo/.test(s)) return 'mame';
+    if (/sega|genesis|megadrive|mega-drive/.test(s)) return 'sega';
+    if (/snes|super-nintendo|gameboy|game-boy|gb|nes|family|familia/.test(s)) return 'family';
+    return 'family';
+  }
+  function showProfile(system, player) {
+    const profile = profileFor(system);
+    const page = profile === 'mame' ? 'mame.html' : 'family-sega.html';
+    const raw = String(system || 'family').toLowerCase();
+    const systemId = /snes|super-nintendo|supernintendo/.test(raw) ? 'snes' : /gameboy|game-boy|\bgb\b/.test(raw) ? 'gameboy' : profile;
+    const target = `/controllers/${page}?room=${encodeURIComponent(room)}&player=P${player || 1}&system=${encodeURIComponent(systemId)}`;
+    const key = profile + ':' + systemId + ':' + (player || 1);
+    if (key !== currentProfile) { profileFrame.src = target; currentProfile = key; }
+    profileFrame.classList.add('visible');
+  }
+  window.addEventListener('message', (event) => {
+    if (event.source !== profileFrame.contentWindow || !event.data || event.data.playboxController !== true) return;
+    if (event.data.type === 'input') {
+      const btn = String(event.data.btn || '').toLowerCase();
+      const phase = event.data.phase === 'up' ? 'up' : 'down';
+      const diagonals = { 'up-left':['up','left'], 'up-right':['up','right'], 'down-left':['down','left'], 'down-right':['down','right'] };
+      for (const part of (diagonals[btn] || [btn])) sendInput(part, phase);
+    }
+  });
 
   /* ---------- UI espera ---------- */
   function showWait(opts = {}) {
@@ -535,6 +576,7 @@
         joined = true;
         setStatus(true, 'Conectado');
         showPad();
+        showProfile('family', 1);
         break;
       case 'input':
         break;
@@ -566,6 +608,7 @@
         const badge = $('#playerBadge');
         $('#pbNum').textContent = String(msg.player || 1);
         $('#pbGame').textContent = msg.game || '';
+        showProfile(msg.system || 'family', msg.player || 1);
         badge.hidden = false;
         const labels = msg.labels || {};
         $('#btnSelect').textContent = labels.select || 'Select';
@@ -577,6 +620,7 @@
       }
       case 'unassigned': {
         $('#playerBadge').hidden = true;
+        showProfile('family', 1);
         $('#btnSelect').textContent = 'Select';
         $('#btnStart').textContent = 'Start';
         break;

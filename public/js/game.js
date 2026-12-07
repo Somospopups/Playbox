@@ -16,6 +16,12 @@ window.NexoGame = (function () {
     back: 'ACTION_DOWN',
     start: 'START',
     select: 'SELECT', // SELECT = moneda en cores de arcade
+    coin: 'SELECT',
+    a: 'ACTION_RIGHT', b: 'ACTION_DOWN', c: 'ACTION_LEFT',
+    x: 'ACTION_UP', y: 'R1', z: 'L1',
+    l: 'L1', r: 'R1',
+    button1: 'ACTION_RIGHT', button2: 'ACTION_DOWN', button3: 'ACTION_LEFT',
+    button4: 'ACTION_UP', button5: 'R1', button6: 'L1'
   };
 
   let emu = null;

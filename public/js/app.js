@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v016 · 06/12/2026';
+  const PB_VERSION = 'v017 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -344,12 +344,23 @@
     if (unsassigned > 0) toast('Hay mandos de más: solo entran ' + max + ' jugadores', 'info');
   }
 
+  function controllerProfile(game) {
+    const explicit = game && game.emulator && (game.emulator.controllerProfile || game.emulator.system);
+    const source = String(explicit || (game && game.cat) || '').toLowerCase();
+    if (/mame|arcade|fbneo|neogeo/.test(source)) return 'mame';
+    if (/sega|genesis|megadrive|mega-drive/.test(source)) return 'sega';
+    if (/snes|super-nintendo|supernintendo/.test(source)) return 'snes';
+    if (/gameboy|game-boy|\bgb\b/.test(source)) return 'gameboy';
+    if (/nes|family|familia/.test(source)) return 'family';
+    return 'family';
+  }
+
   function broadcastAssignments(labels) {
     for (const [id, player] of state.playerOf) {
       sendWS({
         t: 'to-controller',
         id,
-        msg: { t: 'assigned', player: player + 1, game: state.game.title, labels: labels || {} },
+        msg: { t: 'assigned', player: player + 1, game: state.game.title, system: controllerProfile(state.game), labels: labels || {} },
       });
     }
   }
