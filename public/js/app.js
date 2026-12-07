@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v022 · 06/12/2026';
+  const PB_VERSION = 'v023 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -117,7 +117,12 @@
       loader.src = g.cover;
     }
     heroTitle.textContent = g.title;
-    $('#heroMeta').textContent = g.year + '  ·  ' + g.players + ' PLAYERS  ·  ' + g.genre.toUpperCase();
+    const meta = $('#heroMeta');
+    const icons = '<span class="hero-meta-icons" aria-hidden="true">' +
+      '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 9.5h5a2 2 0 0 1 0 4h-4"/></svg>' +
+      '<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 19a5.5 5.5 0 0 1 11 0M14 15a4.5 4.5 0 0 1 7.5 3.5"/></svg>' +
+      '<svg viewBox="0 0 24 24"><path d="M7 4h10v3H7zM5 8h14v11H5z"/><path d="M8 12h5m-2.5-2.5v5M16 12h.01"/></svg></span>';
+    if (meta) meta.innerHTML = '<span>' + g.year + '  ·  ' + g.players + ' PLAYERS  ·  ' + g.genre.toUpperCase() + '</span>' + icons;
     const shotsEl = $('#uniShots');
     if (shotsEl) {
       shotsEl.innerHTML = (g.shots || [])
@@ -135,40 +140,32 @@
     const n = items.length;
     if (!n || !stage) return;
 
-    /* Rail de dos posiciones; deja una zona segura a la derecha para que el QR nunca tape una carátula. */
-    const cardWidth = items[0].getBoundingClientRect().width || 150;
-    const stageWidth = stage.clientWidth;
-    const gap = 12;
-    const safeRight = stageWidth < 760 ? 70 : 94;
-    const usableRight = Math.max(cardWidth, stageWidth - safeRight);
-    const sideScale = Math.max(0.34, Math.min(0.58, (usableRight - cardWidth - gap) / cardWidth));
-    const sideWidth = cardWidth * sideScale;
-    const focusX = Math.max(sideWidth + gap, usableRight - cardWidth);
-    const previousX = Math.max(0, focusX - sideWidth - gap);
-    const singleX = Math.max(0, (usableRight - cardWidth) / 2);
-    const canShowPrevious = previousX + sideWidth <= focusX - gap + 1;
+    // Abanico de cinco carátulas: foco al frente, dos anteriores y dos siguientes.
+    const stageWidth = stage.clientWidth || stage.getBoundingClientRect().width;
+    const cardWidth = items[0].offsetWidth || 170;
+    const centerX = stageWidth * 0.46;
+    const step = Math.min(cardWidth * 0.36, stageWidth * 0.16);
     const sel = state.col;
 
     items.forEach((el, i) => {
-      /* Carrusel infinito: mostramos la portada elegida y una vista previa anterior sin apilarlas. */
       let off = i - sel;
       if (off > n / 2) off -= n;
       if (off < -n / 2) off += n;
-      let x = singleX;
-      let scale = 1;
-      let visible = off === 0;
-      if (canShowPrevious && off === -1) { x = previousX; scale = sideScale; visible = true; }
+      const layer = Math.abs(off);
+      const visible = layer <= 2;
+      const scale = layer === 0 ? 1 : layer === 1 ? 0.86 : 0.73;
+      const turn = off === 0 ? 0 : (off < 0 ? 1 : -1) * (layer === 1 ? 17 : 27);
+      const x = off * step;
 
-      el.style.opacity = visible ? (off === 0 ? '1' : '0.78') : '0';
+      el.style.left = centerX + 'px';
+      el.style.top = '50%';
+      el.style.opacity = visible ? (layer === 0 ? '1' : layer === 1 ? '.9' : '.72') : '0';
       el.style.pointerEvents = visible ? 'auto' : 'none';
-      el.style.transform = `translateY(-50%) translateX(${x}px) scale(${scale})`;
-      el.style.zIndex = off === 0 ? '3' : '1';
-      el.classList.toggle('is-focus', off === 0);
-      const tilt = el.querySelector('.cf-tilt');
-      if (tilt) {
-        tilt.style.setProperty('--tiltY', '0deg');
-        tilt.style.setProperty('--tiltX', '0deg');
-      }
+      el.tabIndex = visible ? 0 : -1;
+      el.setAttribute('aria-hidden', String(!visible));
+      el.style.transform = `translate(-50%, -50%) translateX(${x}px) rotateY(${turn}deg) scale(${scale})`;
+      el.style.zIndex = layer === 0 ? '30' : String(15 - layer);
+      el.classList.toggle('is-focus', layer === 0);
     });
   }
 

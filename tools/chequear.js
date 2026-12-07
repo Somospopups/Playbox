@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
+const crypto = require('crypto');
 
 const root = path.join(__dirname, '..');
 let fallos = 0;
@@ -100,9 +101,13 @@ check('Perfiles de mando móvil', () => {
   for (const key of ['button1:', 'button6:', 'coin:', "a: 'ACTION_RIGHT'", "l: 'L1'"]) if (!game.includes(key)) throw new Error('mapeo RetroKit faltante: ' + key);
   if (!family.includes('skin-sega') || !family.includes('snesExtension') || !family.includes('playboxController:true') || (family.match(/data-action=\"menu\"/g) || []).length < 2) throw new Error('faltan botones MENÚ integrados en Family/Sega o el puente de entrada');
   if (!games.includes("rom: 'captcom.zip', coreRom: 'captcomm.zip'") || !games.includes("rom: 'cadillacs.zip', coreRom: 'dinou.zip'") || !game.includes('(game.emulator && game.emulator.coreRom) || romName')) throw new Error('falta el alias FBNeo correcto (USA) para Cadillacs/Capitán Commando');
+  const refShots = ['ssriders-reference-1.jpg','ssriders-reference-2.jpg','ssriders-reference-3.jpg','ssriders-reference-4.jpg'].map((f) => path.join(root,'public/assets/shots/reference',f));
+  if (refShots.some((f) => !fs.existsSync(f))) throw new Error('faltan capturas de referencia para Sunset Riders');
+  if (new Set(refShots.map((f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'))).size !== 4) throw new Error('las cuatro capturas de Sunset Riders no son distintas');
+  if (!games.includes("assets/shots/reference/ssriders-reference-4.jpg")) throw new Error('el carrusel no carga la galería fiel de cuatro capturas');
   if (!mame.includes('arcadeCabinetDeck') || !mame.includes('portraitNotice{display:none!important}') || !mame.includes('playboxController:true') || !mame.includes('returnMenuBtn') || !mame.includes('btn:"menu"')) throw new Error('MAME no ocupa el celular, no tiene transporte adaptado o falta el botón MENÚ integrado');
-  if (!app.includes('safeRight') || !app.includes('canShowPrevious') || !css.includes('object-fit: contain !important')) throw new Error('el carrusel puede apilar o recortar las carátulas');
-  ok('Family/NES, Sega, SNES/Game Boy y MAME se asignan automáticamente; retorno integrado y carátulas sin solape');
+  if (!app.includes('const step = Math.min(cardWidth * 0.36, stageWidth * 0.16)') || !app.includes('const visible = layer <= 2') || !css.includes('object-fit: contain !important')) throw new Error('falta el abanico de cinco carátulas o se recorta la portada');
+  ok('perfiles móviles; carrusel CRT de cinco portadas y cuatro capturas de Sunset Riders distintas');
 });
 
 /* 7. nada raro staged si hay repo */

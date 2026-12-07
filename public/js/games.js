@@ -12,7 +12,7 @@ const GAMES = [
     color1: '#fb923c',
     color2: '#b91c1c',
     cover: 'assets/covers/ss-sunset.jpg',
-    shots: ['assets/shots/ssriders-1.jpg', 'assets/shots/ssriders-2.jpg', 'assets/shots/ssriders-3.jpg', 'assets/shots/ssriders-4.jpg'],
+    shots: ['assets/shots/reference/ssriders-reference-1.jpg', 'assets/shots/reference/ssriders-reference-2.jpg', 'assets/shots/reference/ssriders-reference-3.jpg', 'assets/shots/reference/ssriders-reference-4.jpg'],
     desc: 'Choose from Billy, Cormano, Steve, Bob. Defeat the Meinkilly Gang in the Wild West. Co-op supported. Insert coin.',
     emulator: { system: 'arcade', core: 'fbneo', altCore: 'mame2003_plus', rom: 'ssriders.zip', maxPlayers: 4 },
   },
