@@ -111,7 +111,8 @@ check('Perfiles de mando móvil', () => {
   if (!css.includes('cf-item .cf-tilt::after') || !css.includes('height:min(37vh,285px)') || !css.includes('.cf-stage, .cf-track { overflow:visible; }')) throw new Error('falta la caja 3D completa y sin recorte');
   if (index.includes('class="masthead-title"') || !index.includes('<time id="clock">') || !app.includes('<span>JUGAR</span>') || !app.includes('<span>VOLVER</span>')) throw new Error('falta retirar el masthead antiguo o la leyenda A/B correcta');
   if (!css.includes('height:78%; background:transparent') || !css.includes('object-fit: contain !important')) throw new Error('las etiquetas de portada conservan bandas oscuras');
-  ok('caja 3D completa; carátulas sin bandas oscuras; hora limpia y leyenda A/B correcta');
+  if (!css.includes('.uni-titles { top:10.5%; }') || !css.includes('.screen-body { top:41.5%; }')) throw new Error('falta elevar el contenido y separar el título de las carátulas');
+  ok('caja 3D completa; carátulas sin bandas oscuras; hora limpia, leyenda A/B correcta y título despejado');
 });
 
 /* 7. nada raro staged si hay repo */
