@@ -1091,3 +1091,40 @@ html, body { background: #020303; }
 @media (max-width: 760px) {
   .cf-item { top: 50%; }
 }
+
+/* v016 — juego ampliado al máximo del vidrio, preservando proporción 4:3 */
+.game-view { overflow: hidden; }
+.game-stage {
+  position: absolute; inset: 0; z-index: 1;
+  min-height: 0; padding: 0; display: grid; place-items: center;
+}
+.game-frame {
+  height: 100%; width: auto; max-width: 100%; max-height: 100%;
+  aspect-ratio: 4 / 3; border-radius: 2px;
+}
+.game-top {
+  position: absolute; z-index: 4; top: max(9px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right));
+  min-height: 34px; padding: 0; border: 0; gap: 10px;
+  pointer-events: none;
+}
+.game-exit, .game-chips, .game-name { pointer-events: auto; }
+.game-exit { padding: 7px 11px; font-size: 12px; }
+.game-name { font-size: 12px; text-shadow: 0 1px 5px #000; }
+.game-legend {
+  position: absolute; z-index: 4; left: 50%; bottom: max(5px, env(safe-area-inset-bottom));
+  transform: translateX(-50%); width: max-content; max-width: 94%;
+  padding: 4px 8px; gap: 10px; border: 0; border-radius: 4px;
+  background: rgba(0,0,0,.58); font-size: 10px; opacity: .82;
+}
+html:fullscreen .game-frame, html:-webkit-full-screen .game-frame {
+  width: auto; height: 100%; max-width: 100%; max-height: 100%; aspect-ratio: 4 / 3;
+}
+html:fullscreen .game-top, html:-webkit-full-screen .game-top {
+  padding: 0; top: max(9px, env(safe-area-inset-top));
+}
+@media (max-width: 760px) {
+  .game-frame { height: 100%; width: auto; max-width: 100%; aspect-ratio: 4 / 3; }
+  .game-top { left: 7px; right: 7px; }
+  .game-legend { gap: 6px; font-size: 8px; }
+}
