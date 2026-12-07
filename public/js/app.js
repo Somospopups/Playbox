@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v020 · 06/12/2026';
+  const PB_VERSION = 'v021 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -308,6 +308,7 @@
   }
 
   function enterGameMode(g) {
+    clearMenuRepeatTimers();
     state.game = g;
     state.screen = 'game';
     syncQrFab();
@@ -387,6 +388,7 @@
   let exitingGame = false;
   async function exitGame() {
     if (state.screen !== 'game' || exitingGame) return;
+    clearMenuRepeatTimers();
     exitingGame = true;
     const wasGame = state.game;
     gameFs(false);
@@ -404,14 +406,50 @@
     sfx.back();
   }
 
+  const menuRepeatTimers = new Map();
+  function clearMenuRepeatTimers() {
+    for (const timer of menuRepeatTimers.values()) clearInterval(timer);
+    menuRepeatTimers.clear();
+  }
+  const menuInputMap = {
+    a: 'confirm', confirm: 'confirm', button1: 'confirm',
+    lp: 'confirm', b: 'back', back: 'back', button2: 'back', mp: 'back',
+    coin: 'start',
+  };
+
   function routeGameInput(msg) {
-    if (state.screen !== 'game') {
-      if (msg.phase === 'down') press(msg.btn);
+    const rawBtn = String(msg.btn || '').toLowerCase();
+    const phase = msg.phase === 'up' ? 'up' : 'down';
+
+    // El botón superpuesto en cada mando es un atajo global de regreso al launcher.
+    if (rawBtn === 'menu') {
+      if (phase === 'down' && state.screen === 'game') exitGame();
       return;
     }
+
+    if (state.screen !== 'game') {
+      const btn = menuInputMap[rawBtn] || rawBtn;
+      const repeatKey = `${msg.from || 'controller'}:${btn}`;
+      if (phase === 'up') {
+        const timer = menuRepeatTimers.get(repeatKey);
+        if (timer) clearInterval(timer);
+        menuRepeatTimers.delete(repeatKey);
+        return;
+      }
+      if (!state.bootDone && state.screen === 'boot') { finishBoot(); return; }
+      press(btn);
+      if (['up', 'down', 'left', 'right'].includes(btn) && !menuRepeatTimers.has(repeatKey)) {
+        menuRepeatTimers.set(repeatKey, setInterval(() => {
+          if (state.screen === 'game') return;
+          press(btn);
+        }, 220));
+      }
+      return;
+    }
+
     const player = state.playerOf.get(msg.from);
     if (player === undefined) return; // mando sin hueco (5º celular)
-    window.NexoGame.setButton(player, msg.btn, msg.phase === 'down');
+    window.NexoGame.setButton(player, msg.btn, phase === 'down');
   }
 
   function confirmAction() {

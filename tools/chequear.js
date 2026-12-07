@@ -94,6 +94,8 @@ check('Perfiles de mando móvil', () => {
     if (!fs.existsSync(path.join(root, 'public/controllers', f))) throw new Error('falta perfil ' + f);
   }
   if (!controller.includes('profileFrame') || !controller.includes("type === 'input'")) throw new Error('falta el puente del mando por WebSocket');
+  if (!controller.includes('profileMenuBtn') || !controller.includes('menuTouchSurface') || !controller.includes("sendInput('menu', 'down')")) throw new Error('falta volver al launcher o el pad táctil de menú');
+  if (!app.includes("rawBtn === 'menu'") || !app.includes("button1: 'confirm'") || !app.includes("button2: 'back'")) throw new Error('faltan controles de menú en los mandos móviles');
   if (!app.includes("system: controllerProfile(state.game)") || !app.includes("if (/mame|arcade|fbneo|neogeo/.test(source))")) throw new Error('el juego no comunica el perfil del mando');
   for (const key of ['button1:', 'button6:', 'coin:', "a: 'ACTION_RIGHT'", "l: 'L1'"]) if (!game.includes(key)) throw new Error('mapeo RetroKit faltante: ' + key);
   if (!family.includes('skin-sega') || !family.includes('snesExtension') || !family.includes('playboxController:true')) throw new Error('faltan perfiles Family/Sega/SNES o puente de entrada');

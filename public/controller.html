@@ -234,8 +234,20 @@
   /* Mando original a pantalla completa: el perfil se carga según el juego */
   #profileFrame{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;border:0;z-index:30;background:#100b0d;display:none;touch-action:none}
   #profileFrame.visible{display:block}
-  #profileFsBtn{position:fixed;right:max(7px,env(safe-area-inset-right));top:max(7px,env(safe-area-inset-top));z-index:40;width:34px;height:34px;border-radius:10px;color:#fff;background:rgba(8,10,17,.76);border:1px solid rgba(255,255,255,.24);font-size:18px;display:none;backdrop-filter:blur(8px)}
+  #profileFsBtn{position:fixed;right:max(7px,env(safe-area-inset-right));top:max(7px,env(safe-area-inset-top));z-index:50;width:34px;height:34px;border-radius:10px;color:#fff;background:rgba(8,10,17,.82);border:1px solid rgba(255,255,255,.24);font-size:18px;display:none;backdrop-filter:blur(8px)}
   #profileFrame.visible~#profileFsBtn{display:grid;place-items:center}
+  #profileMenuBtn,#menuMouseBtn{position:fixed;z-index:50;display:none;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;color:#eaffef;background:rgba(4,16,8,.9);border:1px solid rgba(104,255,139,.66);box-shadow:0 4px 16px #0009,0 0 14px rgba(65,255,104,.25);font-size:11px;font-weight:900;letter-spacing:.08em;backdrop-filter:blur(8px)}
+  #profileMenuBtn{left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));}
+  #menuMouseBtn{right:max(7px,env(safe-area-inset-right));top:calc(max(7px,env(safe-area-inset-top)) + 42px);width:36px;padding:0;font-size:16px}
+  #profileMenuBtn.visible,#menuMouseBtn.visible{display:flex}
+  #menuTouchpad{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;padding:calc(52px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 40%,rgba(20,61,34,.62),rgba(1,5,3,.92));touch-action:none}
+  #menuTouchpad.visible{display:flex}
+  .menu-touch-surface{position:relative;width:min(100%,760px);height:100%;max-height:680px;overflow:hidden;border-radius:28px;border:1px solid rgba(120,255,150,.46);background:linear-gradient(145deg,rgba(30,76,44,.34),rgba(4,12,7,.8));box-shadow:inset 0 0 60px rgba(70,255,112,.09),0 18px 48px #0008;touch-action:none;user-select:none}
+  .menu-touch-label{position:absolute;left:16px;right:16px;top:16px;text-align:center;color:#b6ffc4;font-size:11px;font-weight:800;letter-spacing:.15em;text-shadow:0 2px 8px #000}
+  .menu-touch-dot{position:absolute;left:50%;top:50%;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#effff2;background:radial-gradient(circle at 35% 30%,#65ff88,#167b37 66%,#053316);border:2px solid rgba(221,255,228,.82);box-shadow:0 0 22px rgba(70,255,112,.5),0 5px 14px #0009;transform:translate(-50%,-50%);pointer-events:none}
+  .menu-touch-actions{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+  .menu-touch-actions button{min-height:42px;padding:0 16px;border-radius:14px;border:1px solid rgba(132,255,157,.4);background:rgba(5,17,9,.92);color:#e4ffea;font-size:11px;font-weight:900;letter-spacing:.08em;touch-action:manipulation}
+  .menu-touch-actions button.primary{color:#061009;background:linear-gradient(120deg,#8dffa5,#31e86e);border-color:transparent}
   #pad.ready{display:none!important}
   .wrap:has(#profileFrame.visible) header,.wrap:has(#profileFrame.visible) #pad{visibility:hidden}
   /* toast de fullscreen en el header ya cubierto */
@@ -335,6 +347,19 @@
 </div>
 
 <iframe id="profileFrame" title="Mando Playbox" allow="fullscreen; vibrate" referrerpolicy="same-origin"></iframe>
+<button id="profileMenuBtn" type="button" aria-label="Volver al menú de juegos">↩ <span>MENÚ</span></button>
+<button id="menuMouseBtn" type="button" aria-label="Activar pad táctil para navegar el menú" title="Pad táctil">⌖</button>
+<div id="menuTouchpad" aria-label="Pad táctil para mover la selección del menú">
+  <div class="menu-touch-surface" id="menuTouchSurface">
+    <div class="menu-touch-label">DESLIZÁ PARA MOVER LA SELECCIÓN · TOCÁ PARA ACEPTAR</div>
+    <div class="menu-touch-dot" id="menuTouchDot">✥</div>
+    <div class="menu-touch-actions">
+      <button type="button" id="menuTouchBack">B · VOLVER</button>
+      <button type="button" class="primary" id="menuTouchConfirm">A · ACEPTAR</button>
+      <button type="button" id="menuTouchClose">✕ MANDO</button>
+    </div>
+  </div>
+</div>
 <button id="profileFsBtn" type="button" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
 <div class="toast" id="toast"></div>
 
@@ -442,7 +467,78 @@
   }
 
   const profileFrame = $('#profileFrame');
+  const profileMenuBtn = $('#profileMenuBtn');
+  const menuMouseBtn = $('#menuMouseBtn');
+  const menuTouchpad = $('#menuTouchpad');
+  const menuTouchSurface = $('#menuTouchSurface');
+  const menuTouchDot = $('#menuTouchDot');
   let currentProfile = '';
+  let mobileGameActive = false;
+
+  function setMobileGameMode(inGame) {
+    mobileGameActive = !!inGame;
+    profileMenuBtn.classList.toggle('visible', mobileGameActive);
+    menuMouseBtn.classList.toggle('visible', !mobileGameActive && profileFrame.classList.contains('visible'));
+    if (mobileGameActive) menuTouchpad.classList.remove('visible');
+  }
+
+  function toggleMenuTouchpad(force) {
+    if (mobileGameActive) return;
+    const open = typeof force === 'boolean' ? force : !menuTouchpad.classList.contains('visible');
+    menuTouchpad.classList.toggle('visible', open);
+    menuMouseBtn.setAttribute('aria-pressed', String(open));
+  }
+
+  function sendMenuPulse(btn) {
+    sendInput(btn, 'down');
+    setTimeout(() => sendInput(btn, 'up'), 55);
+  }
+
+  profileMenuBtn.addEventListener('click', () => sendInput('menu', 'down'));
+  menuMouseBtn.addEventListener('click', () => toggleMenuTouchpad());
+  $('#menuTouchClose').addEventListener('click', () => toggleMenuTouchpad(false));
+  $('#menuTouchConfirm').addEventListener('click', () => sendMenuPulse('confirm'));
+  $('#menuTouchBack').addEventListener('click', () => sendMenuPulse('back'));
+
+  let touchPointer = null;
+  let touchLastX = 0, touchLastY = 0, touchAccumX = 0, touchAccumY = 0;
+  let touchMoved = false, touchDotX = 50, touchDotY = 50;
+  menuTouchSurface.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.menu-touch-actions') || mobileGameActive) return;
+    e.preventDefault();
+    touchPointer = e.pointerId;
+    touchLastX = e.clientX; touchLastY = e.clientY;
+    touchAccumX = 0; touchAccumY = 0; touchMoved = false;
+    try { menuTouchSurface.setPointerCapture(e.pointerId); } catch {}
+  });
+  menuTouchSurface.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== touchPointer) return;
+    e.preventDefault();
+    const dx = e.clientX - touchLastX, dy = e.clientY - touchLastY;
+    touchLastX = e.clientX; touchLastY = e.clientY;
+    touchAccumX += dx; touchAccumY += dy;
+    if (Math.abs(touchAccumX) + Math.abs(touchAccumY) > 8) touchMoved = true;
+    const rect = menuTouchSurface.getBoundingClientRect();
+    touchDotX = Math.max(5, Math.min(95, touchDotX + dx / rect.width * 100));
+    touchDotY = Math.max(12, Math.min(86, touchDotY + dy / rect.height * 100));
+    menuTouchDot.style.left = touchDotX + '%'; menuTouchDot.style.top = touchDotY + '%';
+    const threshold = 42;
+    if (Math.max(Math.abs(touchAccumX), Math.abs(touchAccumY)) >= threshold) {
+      const direction = Math.abs(touchAccumX) > Math.abs(touchAccumY)
+        ? (touchAccumX < 0 ? 'left' : 'right')
+        : (touchAccumY < 0 ? 'up' : 'down');
+      sendMenuPulse(direction);
+      touchAccumX = 0; touchAccumY = 0;
+    }
+  });
+  function releaseTouchpad(e) {
+    if (e.pointerId !== touchPointer) return;
+    if (!touchMoved) sendMenuPulse('confirm');
+    touchPointer = null;
+  }
+  menuTouchSurface.addEventListener('pointerup', releaseTouchpad);
+  menuTouchSurface.addEventListener('pointercancel', releaseTouchpad);
+
   function profileFor(system) {
     const s = String(system || '').toLowerCase();
     if (/mame|arcade|fbneo|neogeo/.test(s)) return 'mame';
@@ -459,6 +555,7 @@
     const key = profile + ':' + systemId + ':' + (player || 1);
     if (key !== currentProfile) { profileFrame.src = target; currentProfile = key; }
     profileFrame.classList.add('visible');
+    setMobileGameMode(mobileGameActive);
   }
   window.addEventListener('message', (event) => {
     if (event.source !== profileFrame.contentWindow || !event.data || event.data.playboxController !== true) return;
@@ -472,6 +569,7 @@
 
   /* ---------- UI espera ---------- */
   function showWait(opts = {}) {
+    setMobileGameMode(false);
     $('#pad').classList.remove('ready');
     $('#wait').hidden = false;
     $('#spinner').hidden = !opts.spin;
@@ -605,6 +703,7 @@
         break;
       }
       case 'assigned': {
+        setMobileGameMode(true);
         const badge = $('#playerBadge');
         $('#pbNum').textContent = String(msg.player || 1);
         $('#pbGame').textContent = msg.game || '';
@@ -619,6 +718,7 @@
         break;
       }
       case 'unassigned': {
+        setMobileGameMode(false);
         $('#playerBadge').hidden = true;
         showProfile('family', 1);
         $('#btnSelect').textContent = 'Select';
