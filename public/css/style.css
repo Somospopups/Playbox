@@ -1217,3 +1217,9 @@ html:fullscreen .game-top, html:-webkit-full-screen .game-top {
   .cf-item .cf-tilt::after { content:""; position:absolute; z-index:3; left:0;right:0;bottom:0;height:27%;border-top:1px solid #a1ffb45c;background:linear-gradient(180deg,#38b85c80,#117533a8 24%,#147d34 48%,#0a5524 100%);pointer-events:none; }
   .cf-item img { position:absolute;z-index:1;left:5%;top:4%;width:90%;height:68%;object-fit:contain!important;background:#07120a; }
 }
+
+/* v025 — caja completa visible dentro del vidrio CRT, sin recorte del abanico */
+@media (min-width:761px) {
+  .cf-stage, .cf-track { overflow:visible; }
+  .cf-item { width:auto; height:min(37vh,285px); aspect-ratio:2/3; }
+}

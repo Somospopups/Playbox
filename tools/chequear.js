@@ -106,9 +106,9 @@ check('Perfiles de mando móvil', () => {
   if (new Set(refShots.map((f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'))).size !== 4) throw new Error('las cuatro capturas de Sunset Riders no son distintas');
   if (!games.includes("assets/shots/reference/ssriders-reference-4.jpg")) throw new Error('el carrusel no carga la galería fiel de cuatro capturas');
   if (!mame.includes('arcadeCabinetDeck') || !mame.includes('portraitNotice{display:none!important}') || !mame.includes('playboxController:true') || !mame.includes('returnMenuBtn') || !mame.includes('btn:"menu"')) throw new Error('MAME no ocupa el celular, no tiene transporte adaptado o falta el botón MENÚ integrado');
-  if (!app.includes('const step = Math.min(cardWidth * 0.36, stageWidth * 0.16)') || !app.includes('const visible = layer <= 2') || !app.includes('const selectedId = currentTileId()') || !app.includes('translateZ(${depth}px)') || !css.includes('object-fit: contain !important')) throw new Error('falta el abanico de cinco carátulas o la selección no sigue el juego activo');
-  if (!css.includes('cf-item .cf-tilt::after') || !css.includes('v024') || !css.includes('translateZ')) throw new Error('falta el acabado de caja plástica 3D de la portada');
-  ok('portada seleccionada al frente; caja verde 3D y abanico de cinco carátulas');
+  if (!app.includes('const step = Math.min(cardWidth * 0.36, stageWidth * 0.16)') || !app.includes('const visible = layer <= 2') || !app.includes('const selectedId = currentTileId()') || !app.includes("desktopPresentation ? '24%' : '50%'") || !app.includes('translateZ(${depth}px)') || !css.includes('object-fit: contain !important')) throw new Error('falta el abanico de cinco carátulas o la selección no sigue el juego activo');
+  if (!css.includes('cf-item .cf-tilt::after') || !css.includes('height:min(37vh,285px)') || !css.includes('.cf-stage, .cf-track { overflow:visible; }')) throw new Error('falta la caja 3D completa y sin recorte');
+  ok('caja 3D completa sin recortes; portada seleccionada al frente y abanico de cinco carátulas');
 });
 
 /* 7. nada raro staged si hay repo */

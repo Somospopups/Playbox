@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v024 · 06/12/2026';
+  const PB_VERSION = 'v025 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -146,6 +146,7 @@
     const centerX = stageWidth * 0.46;
     const step = Math.min(cardWidth * 0.36, stageWidth * 0.16);
     const selectedId = currentTileId();
+    const desktopPresentation = window.matchMedia('(min-width: 761px)').matches;
     const selectedIndex = items.findIndex((el) => el.dataset.game === selectedId);
     const sel = selectedIndex >= 0 ? selectedIndex : state.col;
 
@@ -162,7 +163,7 @@
       const x = off * step;
 
       el.style.left = centerX + 'px';
-      el.style.top = '50%';
+      el.style.top = desktopPresentation ? '24%' : '50%';
       el.style.opacity = visible ? (layer === 0 ? '1' : layer === 1 ? '.92' : '.78') : '0';
       el.style.pointerEvents = visible ? 'auto' : 'none';
       el.tabIndex = visible ? 0 : -1;
