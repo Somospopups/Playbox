@@ -236,10 +236,9 @@
   #profileFrame.visible{display:block}
   #profileFsBtn{position:fixed;right:max(7px,env(safe-area-inset-right));top:max(7px,env(safe-area-inset-top));z-index:50;width:34px;height:34px;border-radius:10px;color:#fff;background:rgba(8,10,17,.82);border:1px solid rgba(255,255,255,.24);font-size:18px;display:none;backdrop-filter:blur(8px)}
   #profileFrame.visible~#profileFsBtn{display:grid;place-items:center}
-  #profileMenuBtn,#menuMouseBtn{position:fixed;z-index:50;display:none;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;color:#eaffef;background:rgba(4,16,8,.9);border:1px solid rgba(104,255,139,.66);box-shadow:0 4px 16px #0009,0 0 14px rgba(65,255,104,.25);font-size:11px;font-weight:900;letter-spacing:.08em;backdrop-filter:blur(8px)}
-  #profileMenuBtn{left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));}
+  #menuMouseBtn{position:fixed;z-index:50;display:none;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;color:#eaffef;background:rgba(4,16,8,.9);border:1px solid rgba(104,255,139,.66);box-shadow:0 4px 16px #0009,0 0 14px rgba(65,255,104,.25);font-size:11px;font-weight:900;letter-spacing:.08em;backdrop-filter:blur(8px)}
   #menuMouseBtn{right:max(7px,env(safe-area-inset-right));top:calc(max(7px,env(safe-area-inset-top)) + 42px);width:36px;padding:0;font-size:16px}
-  #profileMenuBtn.visible,#menuMouseBtn.visible{display:flex}
+  #menuMouseBtn.visible{display:flex}
   #menuTouchpad{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;padding:calc(52px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 40%,rgba(20,61,34,.62),rgba(1,5,3,.92));touch-action:none}
   #menuTouchpad.visible{display:flex}
   .menu-touch-surface{position:relative;width:min(100%,760px);height:100%;max-height:680px;overflow:hidden;border-radius:28px;border:1px solid rgba(120,255,150,.46);background:linear-gradient(145deg,rgba(30,76,44,.34),rgba(4,12,7,.8));box-shadow:inset 0 0 60px rgba(70,255,112,.09),0 18px 48px #0008;touch-action:none;user-select:none}
@@ -347,7 +346,6 @@
 </div>
 
 <iframe id="profileFrame" title="Mando Playbox" allow="fullscreen; vibrate" referrerpolicy="same-origin"></iframe>
-<button id="profileMenuBtn" type="button" aria-label="Volver al menú de juegos">↩ <span>MENÚ</span></button>
 <button id="menuMouseBtn" type="button" aria-label="Activar pad táctil para navegar el menú" title="Pad táctil">⌖</button>
 <div id="menuTouchpad" aria-label="Pad táctil para mover la selección del menú">
   <div class="menu-touch-surface" id="menuTouchSurface">
@@ -467,7 +465,6 @@
   }
 
   const profileFrame = $('#profileFrame');
-  const profileMenuBtn = $('#profileMenuBtn');
   const menuMouseBtn = $('#menuMouseBtn');
   const menuTouchpad = $('#menuTouchpad');
   const menuTouchSurface = $('#menuTouchSurface');
@@ -477,7 +474,6 @@
 
   function setMobileGameMode(inGame) {
     mobileGameActive = !!inGame;
-    profileMenuBtn.classList.toggle('visible', mobileGameActive);
     menuMouseBtn.classList.toggle('visible', !mobileGameActive && profileFrame.classList.contains('visible'));
     if (mobileGameActive) menuTouchpad.classList.remove('visible');
   }
@@ -494,7 +490,6 @@
     setTimeout(() => sendInput(btn, 'up'), 55);
   }
 
-  profileMenuBtn.addEventListener('click', () => sendInput('menu', 'down'));
   menuMouseBtn.addEventListener('click', () => toggleMenuTouchpad());
   $('#menuTouchClose').addEventListener('click', () => toggleMenuTouchpad(false));
   $('#menuTouchConfirm').addEventListener('click', () => sendMenuPulse('confirm'));

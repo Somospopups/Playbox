@@ -94,15 +94,15 @@ check('Perfiles de mando móvil', () => {
     if (!fs.existsSync(path.join(root, 'public/controllers', f))) throw new Error('falta perfil ' + f);
   }
   if (!controller.includes('profileFrame') || !controller.includes("type === 'input'")) throw new Error('falta el puente del mando por WebSocket');
-  if (!controller.includes('profileMenuBtn') || !controller.includes('menuTouchSurface') || !controller.includes("sendInput('menu', 'down')")) throw new Error('falta volver al launcher o el pad táctil de menú');
+  if (controller.includes('profileMenuBtn') || !controller.includes('menuTouchSurface')) throw new Error('el retorno de juego debe estar integrado en los perfiles, sin botón flotante');
   if (!app.includes("rawBtn === 'menu'") || !app.includes("button1: 'confirm'") || !app.includes("button2: 'back'")) throw new Error('faltan controles de menú en los mandos móviles');
   if (!app.includes("system: controllerProfile(state.game)") || !app.includes("if (/mame|arcade|fbneo|neogeo/.test(source))")) throw new Error('el juego no comunica el perfil del mando');
   for (const key of ['button1:', 'button6:', 'coin:', "a: 'ACTION_RIGHT'", "l: 'L1'"]) if (!game.includes(key)) throw new Error('mapeo RetroKit faltante: ' + key);
-  if (!family.includes('skin-sega') || !family.includes('snesExtension') || !family.includes('playboxController:true')) throw new Error('faltan perfiles Family/Sega/SNES o puente de entrada');
+  if (!family.includes('skin-sega') || !family.includes('snesExtension') || !family.includes('playboxController:true') || (family.match(/data-action=\"menu\"/g) || []).length < 2) throw new Error('faltan botones MENÚ integrados en Family/Sega o el puente de entrada');
   if (!games.includes("rom: 'captcom.zip', coreRom: 'captcomm.zip'") || !games.includes("rom: 'cadillacs.zip', coreRom: 'dinou.zip'") || !game.includes('(game.emulator && game.emulator.coreRom) || romName')) throw new Error('falta el alias FBNeo correcto (USA) para Cadillacs/Capitán Commando');
-  if (!mame.includes('arcadeCabinetDeck') || !mame.includes('portraitNotice{display:none!important}') || !mame.includes('playboxController:true')) throw new Error('MAME no ocupa el celular o no tiene transporte adaptado');
+  if (!mame.includes('arcadeCabinetDeck') || !mame.includes('portraitNotice{display:none!important}') || !mame.includes('playboxController:true') || !mame.includes('returnMenuBtn') || !mame.includes('btn:"menu"')) throw new Error('MAME no ocupa el celular, no tiene transporte adaptado o falta el botón MENÚ integrado');
   if (!app.includes('safeRight') || !app.includes('canShowPrevious') || !css.includes('object-fit: contain !important')) throw new Error('el carrusel puede apilar o recortar las carátulas');
-  ok('Family/NES, Sega, SNES/Game Boy y MAME se asignan automáticamente; vistas a pantalla completa y carátulas sin solape');
+  ok('Family/NES, Sega, SNES/Game Boy y MAME se asignan automáticamente; retorno integrado y carátulas sin solape');
 });
 
 /* 7. nada raro staged si hay repo */

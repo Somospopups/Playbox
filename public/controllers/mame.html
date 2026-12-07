@@ -471,6 +471,16 @@
       height: 50%;
     }
 
+    .menu-return-btn {
+      width: 100%; height: 100%; border-radius: 9999px;
+      border: 1px solid #7f1d1d; color: #fff1f2;
+      background: radial-gradient(circle at 50% 25%, #fb7185 0%, #dc2626 58%, #7f1d1d 100%);
+      box-shadow: 0 3px 0 #450a0a, 0 4px 8px rgba(0,0,0,.82), inset 0 1px 2px rgba(255,255,255,.34), inset 0 -3px 5px rgba(69,10,10,.68);
+      font: 900 clamp(13px, 3vh, 19px)/1 system-ui,sans-serif;
+      cursor: pointer; transition: transform 55ms ease, filter 55ms ease;
+    }
+    .menu-return-btn:active { transform: translateY(2px) scale(.95); filter: brightness(1.18); }
+
     .start-white-btn.is-pressed {
       transform: translateY(2.5px) scale(0.96);
       filter: brightness(0.94);
@@ -1058,6 +1068,16 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
             </button>
           </div>
         </div>
+        <!-- MENÚ integrado al mismo módulo arcade: volver al launcher -->
+        <div class="system-arcade-unit menu-return-unit">
+          <div class="system-label-stack">
+            <span class="sys-main-txt">MENÚ</span>
+            <span class="sys-sub-txt">VOLVER</span>
+          </div>
+          <div class="coin-btn-bezel">
+            <button type="button" id="returnMenuBtn" class="arcade-btn menu-return-btn" aria-label="Volver al menú de juegos" title="Volver al menú">↩</button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -1187,6 +1207,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
         catch(_){connectState.classList.remove("connected");connectText.textContent="BUSCANDO";}
       }
       async function sendRemoteAction(inputName){const action=inputActions[inputName];if(!room||!action)return;try{await fetch("/api/command",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({room,player,clientId,action})});}catch(_){} }
+      document.getElementById("returnMenuBtn").addEventListener("click",()=>parent.postMessage({playboxController:true,type:"input",btn:"menu",phase:"down"},location.origin));
       let inputQueue=Promise.resolve();
       function sendRemoteInput(inputName,pressed){const action=inputActions[inputName];if(!room||!action)return;const body=JSON.stringify({room,player,clientId,action,pressed});inputQueue=inputQueue.catch(()=>{}).then(async()=>{try{await fetch("/api/input",{method:"POST",headers:{"Content-Type":"application/json"},body,keepalive:true});}catch(_){}});return inputQueue;}
 

@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v021 · 06/12/2026';
+  const PB_VERSION = 'v022 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -421,7 +421,7 @@
     const rawBtn = String(msg.btn || '').toLowerCase();
     const phase = msg.phase === 'up' ? 'up' : 'down';
 
-    // El botón superpuesto en cada mando es un atajo global de regreso al launcher.
+    // El botón MENÚ integrado en cada perfil es un atajo global de regreso al launcher.
     if (rawBtn === 'menu') {
       if (phase === 'down' && state.screen === 'game') exitGame();
       return;
