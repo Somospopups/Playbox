@@ -1048,3 +1048,38 @@ html, body { background: #020303; }
   .cf-item { height: min(39vh, 230px); }
   .uni-shots { max-height: 100%; }
 }
+
+/* v014 — ajuste de proporciones a televisores y ventanas con barras del navegador */
+@media (min-width: 761px) {
+  .screen-body {
+    top: 43%; height: 45%;
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, .95fr) minmax(0, 1.98fr);
+    gap: 1.55%;
+  }
+  .uni-left { height: 100%; display: flex; align-items: center; }
+  .uni-shots {
+    width: min(100%, 39vh); height: auto; max-height: 100%;
+    aspect-ratio: 1; gap: clamp(6px, .65vw, 10px);
+  }
+  .uni-shots img { min-width: 0; min-height: 0; }
+  .uni-desc {
+    font-size: clamp(11px, 1.1vw, 15px); line-height: 1.2;
+    letter-spacing: -.035em; padding: 0 1px;
+  }
+  .cf-track { margin-left: 10%; }
+  .cf-item {
+    width: auto; height: clamp(130px, 37vh, 242px); max-height: 100%;
+    aspect-ratio: 2 / 3;
+  }
+  .cf-item img { width: 100%; height: 100%; object-fit: contain; }
+  .qr-fab img { width: clamp(48px, 5.2vw, 72px); height: clamp(48px, 5.2vw, 72px); }
+  .qr-fab-label { font-size: clamp(8px, .92vw, 13px); }
+  .screen-footer { bottom: 4.2%; }
+}
+@media (max-width: 760px) {
+  .screen-body { top: 39%; height: 49%; }
+  .uni-shots { width: min(100%, 21vh); }
+  .cf-item { aspect-ratio: 2 / 3; }
+  .cf-item img { object-fit: contain; }
+  .qr-fab img { width: 38px; height: 38px; }
+}

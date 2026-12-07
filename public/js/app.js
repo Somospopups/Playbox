@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v013 · 06/12/2026';
+  const PB_VERSION = 'v014 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -132,7 +132,7 @@
   function layoutFlow() {
     const items = $$('.cf-item');
     const sel = state.col;
-    const MAX_FAN = 5; /* cubre bien a la derecha; el resto se oculta */
+    const MAX_FAN = 3; /* tres cajas posteriores visibles; reserva espacio al QR */
     const n = items.length;
     items.forEach((el, i) => {
       /* carrusel INFINITO: distancia circular (al final siguen los primeros) */
@@ -147,7 +147,7 @@
       } else if (off > 0) {
         /* siguientes → fan a la derecha, dentro del área visible */
         const a = Math.min(off, MAX_FAN);
-        const x = a * 62;
+        const x = a * 40;
         const z = -28 - (a - 1) * 34;
         const ry = -46;
         t = `translateX(${x}px) translateZ(${z}px) rotateY(${ry}deg) scale(${Math.max(0.7, 0.9 - a * 0.04)})`;
