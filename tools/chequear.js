@@ -84,6 +84,7 @@ check('package.json', () => {
 
 /* 6. perfiles de mando móvil y transporte WebSocket */
 check('Perfiles de mando móvil', () => {
+  const index = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
   const controller = fs.readFileSync(path.join(root, 'public/controller.html'), 'utf8');
   const app = fs.readFileSync(path.join(root, 'public/js/app.js'), 'utf8');
   const game = fs.readFileSync(path.join(root, 'public/js/game.js'), 'utf8');
@@ -108,7 +109,9 @@ check('Perfiles de mando móvil', () => {
   if (!mame.includes('arcadeCabinetDeck') || !mame.includes('portraitNotice{display:none!important}') || !mame.includes('playboxController:true') || !mame.includes('returnMenuBtn') || !mame.includes('btn:"menu"')) throw new Error('MAME no ocupa el celular, no tiene transporte adaptado o falta el botón MENÚ integrado');
   if (!app.includes('const step = Math.min(cardWidth * 0.36, stageWidth * 0.16)') || !app.includes('const visible = layer <= 2') || !app.includes('const selectedId = currentTileId()') || !app.includes("desktopPresentation ? '24%' : '50%'") || !app.includes('translateZ(${depth}px)') || !css.includes('object-fit: contain !important')) throw new Error('falta el abanico de cinco carátulas o la selección no sigue el juego activo');
   if (!css.includes('cf-item .cf-tilt::after') || !css.includes('height:min(37vh,285px)') || !css.includes('.cf-stage, .cf-track { overflow:visible; }')) throw new Error('falta la caja 3D completa y sin recorte');
-  ok('caja 3D completa sin recortes; portada seleccionada al frente y abanico de cinco carátulas');
+  if (index.includes('class="masthead-title"') || !index.includes('<time id="clock">') || !app.includes('<span>JUGAR</span>') || !app.includes('<span>VOLVER</span>')) throw new Error('falta retirar el masthead antiguo o la leyenda A/B correcta');
+  if (!css.includes('height:78%; background:transparent') || !css.includes('object-fit: contain !important')) throw new Error('las etiquetas de portada conservan bandas oscuras');
+  ok('caja 3D completa; carátulas sin bandas oscuras; hora limpia y leyenda A/B correcta');
 });
 
 /* 7. nada raro staged si hay repo */
