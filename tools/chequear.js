@@ -46,16 +46,20 @@ check('Sintaxis JavaScript', () => {
   }
 });
 
-/* 2. la versión de index.html y la de app.js tienen que coincidir */
+/* 2. la versión de index.html, la de app.js y la de server.js tienen que coincidir */
 check('Versión del build (vNNN)', () => {
   const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
   const js = fs.readFileSync(path.join(root, 'public/js/app.js'), 'utf8');
+  const srv = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
   const meta = (html.match(/name="pb-build"\s+content="(v\d+)"/) || [])[1];
   const ver = (js.match(/PB_VERSION\s*=\s*'(v\d+)/) || [])[1];
+  const build = (srv.match(/PB_BUILD\s*=\s*'(v\d+)'/) || [])[1];
   if (!meta) throw new Error('falta <meta name="pb-build"> en index.html');
   if (!ver) throw new Error('falta PB_VERSION en public/js/app.js');
+  if (!build) throw new Error('falta PB_BUILD en server.js');
   if (meta !== ver) throw new Error(`no coinciden: index.html=${meta} vs app.js=${ver}`);
-  ok(`ambos dicen ${meta}`);
+  if (meta !== build) throw new Error(`no coinciden: index.html=${meta} vs server.js=${build}`);
+  ok(`index.html, app.js y server.js dicen ${meta}`);
 });
 
 /* 3. ROMs: repo privado — sólo roms/ssriders.zip puede estar trackeado */
@@ -190,14 +194,21 @@ check('Admin y Google Drive', () => {
   if (!server.includes("'/auth/google/callback'")) throw new Error('falta la ruta /auth/google/callback');
   if (!server.includes('PB_DISABLE_DRIVE_SYNC')) throw new Error('falta el modo de test que apaga syncDriveRoms');
   if (!server.includes('PB_CATALOG_SOURCE')) throw new Error('falta el interruptor de fuente PB_CATALOG_SOURCE');
+  if (!server.includes("=== 'legacy' ? 'legacy' : 'combined'")) throw new Error('la fuente por defecto debe ser combined (Drive + estáticos)');
+  if (!server.includes("source: 'combined'")) throw new Error('/api/catalog debe anunciar source combined');
+  if (!server.includes('games: statics')) throw new Error('/api/games debe conservar los ROMs legacy en la rama combinada');
   if (!server.includes("require.main === module")) throw new Error('server.js debe poder requerirse sin escuchar ni sincronizar');
   if (!drive.includes('drive.file')) throw new Error('el scope de OAuth debe ser drive.file');
   if (!drive.includes("prompt', 'consent'") && !drive.includes('prompt=consent')) throw new Error('OAuth debe pedir consent para obtener refresh token');
   if (!setup.includes('https://playbox-k815.onrender.com/auth/google/callback')) throw new Error('GOOGLE-DRIVE-SETUP.md debe citar el callback exacto');
   if (!admin.includes('id="createForm"') || !adminJs.includes('/api/admin/games')) throw new Error('el admin no está cableado a la API');
+  if (!adminJs.includes("'combined'")) throw new Error('el admin no muestra la fuente combinada');
   if (!index.includes('data-set="admin"')) throw new Error('falta el acceso al admin desde Ajustes');
-  if (!app.includes('loadCatalog()') || !app.includes("data.source !== 'drive'")) throw new Error('falta la carga controlada del catálogo dinámico');
-  if (!games.includes('let GAMES')) throw new Error('GAMES debe ser `let` para poder reemplazarse');
+  if (!app.includes('loadCatalog()') || !app.includes('combineCatalog(')) throw new Error('falta la carga combinada del catálogo dinámico');
+  if (!app.includes("g.verified === false")) throw new Error('falta el chip "sin verificar" en el launcher');
+  if (!games.includes('function combineCatalog') || !games.includes('STATIC_GAMES')) throw new Error('falta combineCatalog en games.js');
+  if (!games.includes('let GAMES')) throw new Error('GAMES debe ser `let` para poder combinarse');
+  if (!fs.existsSync(path.join(root, 'test/combine.test.js'))) throw new Error('falta test/combine.test.js');
 
   if (!systems.SYSTEMS.arcade.verified) throw new Error('arcade debe quedar como verificado');
   for (const id of ['nes', 'snes', 'genesis', 'gb', 'gba']) {

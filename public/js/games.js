@@ -1,6 +1,6 @@
 /* Playbox — biblioteca (solo los juegos que faltan en cada etapa)
-   `let` porque /api/catalog puede reemplazarla por el catálogo dinámico
-   (fuente drive); si no hay, queda este fallback estático. */
+   `let` porque /api/catalog puede combinarla con el catálogo dinámico
+   (fuente combined: Drive + estáticos); si no hay, queda este fallback. */
 let GAMES = [
   /* ——— ARCADE · MAME ——— */
   {
@@ -153,3 +153,19 @@ let GAMES = [
 ];
 
 const RECENT_IDS = GAMES.map((g) => g.id);
+
+/* Copia de referencia: la combina /api/catalog sin pisar los estáticos */
+const STATIC_GAMES = GAMES.slice();
+
+/* Combina el catálogo estático con los juegos de Drive.
+   - Drive pisa un estático si comparten id (mismo juego, datos del admin).
+   - El orden conserva los estáticos primero y agrega los de Drive al final. */
+function combineCatalog(driveGames) {
+  const list = Array.isArray(driveGames) ? driveGames.filter((g) => g && g.id) : [];
+  const ids = new Set(list.map((g) => g.id));
+  return STATIC_GAMES.filter((g) => !ids.has(g.id)).concat(list);
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { STATIC_GAMES, combineCatalog };
+}

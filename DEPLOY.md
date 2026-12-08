@@ -90,8 +90,9 @@ El login vive en `/login`. Las cookies duran30 días en el mismo dispositivo.
 capturas, descripción y ROM, guardados en Google Drive con OAuth `drive.file`.
 Setup completo paso a paso: **[GOOGLE-DRIVE-SETUP.md](GOOGLE-DRIVE-SETUP.md)**.
 
-- Hoy la fuente sigue siendo **legacy** (catálogo estático + sync de siempre);
-  cambiarla a `drive` es una decisión del dueño después de probar.
+- Por defecto la fuente es **combinada**: los juegos de Drive aparecen junto
+  al catálogo estático (los arcade legacy siguen funcionando, sin migración).
+  Para volver al sólo-estático: `PB_CATALOG_SOURCE=legacy` en Environment.
 - Variables nuevas (sólo en Environment): `GOOGLE_CLIENT_ID`,
   `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_REFRESH_TOKEN`.
 - Para levantar el server en pruebas sin bajar ROMs:

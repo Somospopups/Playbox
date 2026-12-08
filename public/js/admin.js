@@ -58,10 +58,10 @@
       ]);
 
       const src = $('#stSource');
-      if (cat.source === 'drive') {
+      if (cat.source === 'combined' || cat.source === 'drive') {
         src.innerHTML = cat.unavailable
-          ? '<span class="warn">drive — sin conexión (usando copia local o fallback)</span>'
-          : '<span class="ok">drive (manifiesto de Google Drive)</span>';
+          ? '<span class="warn">combinado — Drive sin conexión (sólo estáticos)</span>'
+          : '<span class="ok">combinado (Drive + catálogo estático)</span>';
       } else {
         src.innerHTML = '<span class="muted">legacy (catálogo estático)</span>';
       }

@@ -5,7 +5,7 @@
 
 process.env.PB_DRIVE_MOCK = '1';
 process.env.PB_DISABLE_DRIVE_SYNC = '1';
-process.env.PB_CATALOG_SOURCE = 'drive';
+process.env.PB_CATALOG_SOURCE = 'combined';
 process.env.PB_DATA_DIR = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'pb-api-data-'));
 process.env.PB_ROMS_DIR = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'pb-api-roms-'));
 
@@ -94,15 +94,18 @@ test('con sesión: página, sistemas y estado del drive', async () => {
   assert.strictEqual(st.body.connected, true);
 });
 
-test('catálogo en fuente drive empieza vacío y /api/games sigue respondiendo', async () => {
+test('catálogo combinado: drive arranca vacío y los estáticos siguen en /api/games', async () => {
   const cat = await req('/api/catalog', { headers: H() });
   assert.strictEqual(cat.status, 200);
-  assert.strictEqual(cat.body.source, 'drive');
-  assert.deepStrictEqual(cat.body.games, []);
+  assert.strictEqual(cat.body.source, 'combined');
+  assert.deepStrictEqual(cat.body.games, [], 'el manifiesto de Drive empieza vacío');
 
   const games = await req('/api/games', { headers: H() });
   assert.strictEqual(games.status, 200);
   assert.ok(Array.isArray(games.body.games), '/api/games siempre responde');
+  for (const id of ['ssriders', 'captain', 'cadillacs', 'mslug3', 'simpsons']) {
+    assert.ok(games.body.games.some((g) => g.id === id), 'el ROM legacy ' + id + ' sigue en /api/games');
+  }
 });
 
 test('alta de juego con portada, captura y ROM', async () => {
@@ -135,6 +138,9 @@ test('alta de juego con portada, captura y ROM', async () => {
   assert.strictEqual(entry.rom, 'ssriders.zip');
   assert.strictEqual(entry.ready, true, 'la ROM quedó en ROMS_DIR');
   assert.deepStrictEqual(entry.cores, ['fbneo', 'mame2003_plus']);
+  for (const id of ['ssriders', 'captain', 'cadillacs', 'mslug3', 'simpsons']) {
+    assert.ok(apiGames.body.games.some((g) => g.id === id), 'los ROMs legacy siguen junto a ' + id);
+  }
 });
 
 test('la portada se sirve desde /library y lo demás da 404', async () => {
@@ -287,4 +293,40 @@ test('borrado del juego deja todo limpio', async () => {
   assert.strictEqual(again.status, 404);
 
   assert.ok(!fs.existsSync(path.join(process.env.PB_ROMS_DIR, 'ssriders-v2.zip')), 'ROM local borrado');
+});
+
+test('Super Mario de Drive aparece junto a los estáticos y sigue sin verificar', async () => {
+  const nes = Buffer.concat([Buffer.from('NES\x1a'), Buffer.alloc(2048, 0)]);
+  const fd = multipart(
+    { title: 'Super Mario Bros', system: 'nes', genre: 'Plataformas', year: '1985', players: '1–2', desc: 'plataformas NES' },
+    {
+      rom: { name: 'supermario.nes', type: 'application/octet-stream', data: nes },
+      cover: { name: 'mario.png', type: 'image/png', data: pngBuf() },
+    }
+  );
+  const r = await req('/api/admin/games', { method: 'POST', headers: H(), body: fd });
+  assert.strictEqual(r.status, 201, JSON.stringify(r.body));
+  assert.strictEqual(r.body.game.id, 'super-mario-bros');
+
+  // el launcher lo recibe desde /api/catalog, marcado sin verificar (NES sin core comprobado)
+  const cat = await req('/api/catalog', { headers: H() });
+  assert.strictEqual(cat.body.source, 'combined');
+  const mario = cat.body.games.find((g) => g.id === 'super-mario-bros');
+  assert.ok(mario, 'Super Mario entra en /api/catalog');
+  assert.strictEqual(mario.verified, false, 'NES sigue marcado sin verificar');
+  assert.strictEqual(mario.cat, 'familia');
+  assert.strictEqual(mario.emulator.core, 'nestopia');
+  assert.match(mario.cover, /^\/library\/super-mario-bros\//);
+
+  // y en /api/games convive con los ROMs legacy, sin migrar ni borrar nada
+  const games = await req('/api/games', { headers: H() });
+  const ids = games.body.games.map((g) => g.id);
+  assert.ok(ids.includes('super-mario-bros'), 'Super Mario entra en /api/games');
+  for (const id of ['ssriders', 'captain', 'cadillacs', 'mslug3', 'simpsons']) {
+    assert.ok(ids.includes(id), 'el ROM legacy ' + id + ' sigue funcionando junto a Drive');
+  }
+  const entry = games.body.games.find((g) => g.id === 'super-mario-bros');
+  assert.strictEqual(entry.rom, 'supermario.nes');
+  assert.strictEqual(entry.ready, true, 'el ROM quedó en ROMS_DIR al subirlo');
+  assert.deepStrictEqual(entry.cores, ['nestopia', 'fceumm']);
 });

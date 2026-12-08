@@ -69,24 +69,33 @@ Todo se sube primero a Drive y recién después se escribe el `manifest.json`
 ## 5. Migración de los ROMs actuales (manual)
 
 **No hay migración automática.** Los 5 ROMs del sync viejo siguen intactos y
-el catálogo estático sigue siendo la fuente hasta que el dueño autorice el
-cambio. Cuando quieras pasar a la biblioteca de Drive:
+siguen apareciendo en el launcher: la fuente por defecto **combina** Drive con
+el catálogo estático. Si querés mover un juego a la biblioteca de Drive:
 
 1. Conectá Google (paso 3).
-2. Subí cada ROM **a mano** desde el formulario del admin (alta nueva con su
+2. Subilo **a mano** desde el formulario del admin (alta nueva con su
    portada). Es una acción manual y confirmada: nadie migra nada solo.
-3. Recién ahí, y sólo si el dueño autoriza, se cambia la fuente (paso 6).
+3. Si comparte id con uno estático, la versión de Drive pisa la estática en
+   el launcher; los ROMs del servidor no se tocan ni se borran.
 
-## 6. Fuente legacy vs drive (interruptor con cuidado)
+## 6. Fuente combinada (default) vs legacy
 
-- `PB_CATALOG_SOURCE` **no definido** (o `legacy`): comportamiento actual
-  exacto — catálogo estático + sync scraping de siempre. **Default.**
-- `PB_CATALOG_SOURCE=drive`: el launcher sirve el manifiesto de Drive. Si
-  Drive no responde y no hay copia local, el frontend conserva su catálogo
-  estático (fallback controlado; nunca dos fuentes en paralelo).
+- `PB_CATALOG_SOURCE` **no definido** (o `combined`, o `drive`): por defecto
+  el launcher **combina** los juegos del manifiesto de Drive con el catálogo
+  estático. Los arcade legacy y la familia siguen apareciendo, sus ROMs siguen
+  funcionando, y los juegos nuevos de Drive se agregan al final (pisan uno
+  estático sólo si comparten id). Si Drive no responde, quedan sólo los
+  estáticos (fallback controlado; nunca dos escrituras en paralelo).
+- `PB_CATALOG_SOURCE=legacy`: sólo el catálogo estático de siempre + sync
+  scraping — el interruptor para apagar Drive por completo.
 
-Cambiar la fuente es una decisión del dueño, después de probar el admin con
-OAuth real.
+En el launcher, los juegos de sistemas **sin verificar** (nes, snes, genesis,
+gb, gba) muestran el chip **"sin verificar"** junto a los datos; arcade está
+verificado. Que un juego aparezca no significa que ya esté probado: verificar
+un core es una etapa aparte.
+
+El **sync scraping viejo** (`syncDriveRoms`) sigue funcionando como fallback
+de ROMs en cualquier fuente; se apaga sólo con `PB_DISABLE_DRIVE_SYNC=1`.
 
 ## 7. Después de cada redeploy
 

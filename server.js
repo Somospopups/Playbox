@@ -20,6 +20,7 @@ const { listSystems } = require('./lib/systems');
 const { LIMITS } = require('./lib/manifest');
 
 const PORT = process.env.PORT || 3000;
+const PB_BUILD = 'v031'; // coincide con PB_VERSION (app.js) y pb-build (index.html)
 const ROOM_TTL_MS = 1000 * 60 * 60 * 6;      // sala viva hasta 6 h sin consola
 const MAX_CONTROLLERS = 8;                    // mandos por sala
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin 0/O ni 1/I/L
@@ -154,15 +155,17 @@ const RETROKIT_DIST = path.join(__dirname, 'public', 'vendor', 'retrokit');
 
 /* ---------- Catálogo dinámico (Google Drive, con fallback) ----------
  * PB_DRIVE_MOCK=1        → adaptador en memoria (tests, cero red).
- * PB_CATALOG_SOURCE      → 'legacy' (default: catálogo estático + sync scraping
- *                          intactos) | 'drive' (el launcher sirve el manifiesto).
+ * PB_CATALOG_SOURCE      → 'combined' (default: los juegos de Drive se
+ *                          combinan con los estáticos; los legacy nunca
+ *                          desaparecen) | 'legacy' (sólo catálogo estático +
+ *                          sync scraping) | 'drive' → alias de combined.
  * PB_DISABLE_DRIVE_SYNC  → apaga el sync scraping viejo (tests / migración). */
 const driveAdapter = process.env.PB_DRIVE_MOCK === '1'
   ? require('./lib/drive-mock')
   : require('./lib/drive');
 const DATA_DIR = process.env.PB_DATA_DIR || path.join(__dirname, 'data');
 const catalog = createCatalog(driveAdapter, { cacheDir: DATA_DIR, romsDir: ROMS_DIR });
-const CATALOG_SOURCE = String(process.env.PB_CATALOG_SOURCE || '').toLowerCase() === 'drive' ? 'drive' : 'legacy';
+const CATALOG_SOURCE = String(process.env.PB_CATALOG_SOURCE || '').toLowerCase() === 'legacy' ? 'legacy' : 'combined';
 const DRIVE_SYNC_DISABLED = !!process.env.PB_DISABLE_DRIVE_SYNC;
 
 // Juegos emulados que este servidor puede servir (el detalle vive en public/js/games.js)
@@ -177,25 +180,11 @@ const EMU_GAMES = [
 app.use('/roms', express.static(ROMS_DIR, { dotfiles: 'ignore' }));
 app.use('/vendor/retrokit', express.static(RETROKIT_DIST));
 
-// Estado de los ROMs: la consola pregunta qué está listo para jugar
+// Estado de los ROMs: la consola pregunta qué está listo para jugar.
+// En fuente combinada responden los estáticos Y los de Drive (Drive pisa
+// si comparten id): los ROMs legacy siguen funcionando sin migración.
 app.get('/api/games', async (req, res) => {
-  if (CATALOG_SOURCE === 'drive') {
-    try {
-      const man = await catalog.requireManifest();
-      const games = man.games.map((g) => {
-        let ready = false;
-        let size = 0;
-        try {
-          const st = fs.statSync(path.join(ROMS_DIR, g.files.rom.name));
-          ready = st.isFile() && st.size > 1024;
-          size = st.size;
-        } catch { /* falta bajarlo al servidor */ }
-        return { id: g.id, rom: g.files.rom.name, cores: [g.emulator.core, g.emulator.altCore].filter(Boolean), ready, size };
-      });
-      return res.json({ games });
-    } catch { /* sin Drive ni copia local: seguimos con el catálogo estático */ }
-  }
-  const games = EMU_GAMES.map((g) => {
+  const statics = EMU_GAMES.map((g) => {
     let ready = false;
     let size = 0;
     try {
@@ -205,7 +194,30 @@ app.get('/api/games', async (req, res) => {
     } catch { /* no está todavía */ }
     return { id: g.id, rom: g.rom, cores: g.cores, ready, size };
   });
-  res.json({ games });
+  if (CATALOG_SOURCE === 'legacy') return res.json({ games: statics });
+  try {
+    const man = await catalog.requireManifest();
+    const byId = new Map(statics.map((g) => [g.id, g]));
+    for (const g of man.games) {
+      let ready = false;
+      let size = 0;
+      try {
+        const st = fs.statSync(path.join(ROMS_DIR, g.files.rom.name));
+        ready = st.isFile() && st.size > 1024;
+        size = st.size;
+      } catch { /* falta bajarlo al servidor */ }
+      byId.set(g.id, {
+        id: g.id,
+        rom: g.files.rom.name,
+        cores: [g.emulator.core, g.emulator.altCore].filter(Boolean),
+        ready,
+        size,
+      });
+    }
+    return res.json({ games: [...byId.values()] });
+  } catch {
+    return res.json({ games: statics }); // Drive caído: los legacy siguen respondiendo
+  }
 });
 
 /* Subir un ROM a la nube (uso personal, con PIN) — ver DEPLOY.md */
@@ -268,7 +280,7 @@ app.get('/api/qr', async (req, res) => {
 });
 
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true, rooms: rooms.size });
+  res.json({ ok: true, rooms: rooms.size, v: PB_BUILD });
 });
 
 /* ================= OAuth de Google (admin, scope drive.file) ================= */
@@ -570,13 +582,14 @@ app.get('/admin', (req, res) => {
 });
 
 app.get('/api/catalog', async (req, res) => {
-  if (CATALOG_SOURCE !== 'drive') return res.json({ source: 'legacy' });
+  if (CATALOG_SOURCE === 'legacy') return res.json({ source: 'legacy' });
   try {
     const games = await catalog.listFrontend();
-    res.json({ source: 'drive', games });
+    // el frontend combina estos juegos con los estáticos (combineCatalog)
+    res.json({ source: 'combined', games });
   } catch (e) {
     // sin Drive ni copia local: el frontend conserva su catálogo estático
-    res.json({ source: 'drive', unavailable: true, error: e.message || String(e) });
+    res.json({ source: 'combined', unavailable: true, error: e.message || String(e) });
   }
 });
 

@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v030 · 07/12/2026';
+  const PB_VERSION = 'v031 · 07/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -86,15 +86,16 @@
   /* ---------------- biblioteca ---------------- */
   const getGame = (id) => GAMES.find((g) => g.id === id);
 
-  /* Catálogo dinámico: si el servidor tiene fuente drive, reemplaza el fallback.
+  /* Catálogo dinámico: /api/catalog combina Drive con los estáticos.
      Si no hay (legacy / Drive caído), GAMES sigue siendo el estático. */
   async function loadCatalog() {
     try {
       const r = await fetch('/api/catalog', { cache: 'no-store' });
       if (!r.ok) return;
       const data = await r.json();
-      if (!data || data.source !== 'drive' || !Array.isArray(data.games)) return;
-      GAMES = data.games;
+      if (!data || !Array.isArray(data.games)) return;
+      if (data.source !== 'combined' && data.source !== 'drive') return;
+      GAMES = combineCatalog(data.games);
       if (state.col > GAMES.length - 1) state.col = Math.max(0, GAMES.length - 1);
       state.heroId = null;
       if (state.screen === 'home' || state.screen === 'boot') renderHome();
@@ -137,7 +138,8 @@
       '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 9.5h5a2 2 0 0 1 0 4h-4"/></svg>' +
       '<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 19a5.5 5.5 0 0 1 11 0M14 15a4.5 4.5 0 0 1 7.5 3.5"/></svg>' +
       '<svg viewBox="0 0 24 24"><path d="M7 4h10v3H7zM5 8h14v11H5z"/><path d="M8 12h5m-2.5-2.5v5M16 12h.01"/></svg></span>';
-    if (meta) meta.innerHTML = '<span>' + g.year + '  ·  ' + g.players + ' PLAYERS  ·  ' + g.genre.toUpperCase() + '</span>' + icons;
+    if (meta) meta.innerHTML = '<span>' + g.year + '  ·  ' + g.players + ' PLAYERS  ·  ' + g.genre.toUpperCase() + '</span>' + icons +
+      (g.verified === false ? '<span class="hero-warn" title="Core sin verificar en Playbox">sin verificar</span>' : '');
     const shotsEl = $('#uniShots');
     if (shotsEl) {
       shotsEl.innerHTML = (g.shots || [])
