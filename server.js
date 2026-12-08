@@ -20,7 +20,7 @@ const { listSystems } = require('./lib/systems');
 const { LIMITS } = require('./lib/manifest');
 
 const PORT = process.env.PORT || 3000;
-const PB_BUILD = 'v036'; // coincide con PB_VERSION (app.js) y pb-build (index.html)
+const PB_BUILD = 'v037'; // coincide con PB_VERSION (app.js) y pb-build (index.html)
 const ROOM_TTL_MS = 1000 * 60 * 60 * 6;      // sala viva hasta 6 h sin consola
 const MAX_CONTROLLERS = 8;                    // mandos por sala
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin 0/O ni 1/I/L

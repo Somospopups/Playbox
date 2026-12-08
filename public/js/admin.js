@@ -37,6 +37,14 @@
     return data;
   }
 
+  api('/api/health').then((health) => {
+    const tag = $('#verTag');
+    if (tag) tag.textContent = 'Build ' + (health.v || 'desconocido');
+  }).catch(() => {
+    const tag = $('#verTag');
+    if (tag) tag.textContent = 'Build no disponible';
+  });
+
   function fmtSize(b) {
     const n = Number(b) || 0;
     if (n < 1024) return n + ' B';

@@ -229,6 +229,8 @@ check('Admin y Google Drive', () => {
   if (!server.includes('games: statics')) throw new Error('/api/games debe conservar los ROMs legacy en la rama combinada');
   if (!server.includes("require.main === module")) throw new Error('server.js debe poder requerirse sin escuchar ni sincronizar');
   if (!drive.includes('drive.file')) throw new Error('el scope de OAuth debe ser drive.file');
+  if (!drive.includes("application/json; charset=UTF-8', 'PATCH'")) throw new Error('writeJson debe actualizar el manifiesto de Drive con PATCH');
+  if (!adminJs.includes("api('/api/health')") || !adminJs.includes("tag.textContent = 'Build '")) throw new Error('el administrador debe mostrar la versión desplegada');
   if (!drive.includes("prompt', 'consent'") && !drive.includes('prompt=consent')) throw new Error('OAuth debe pedir consent para obtener refresh token');
   if (!setup.includes('https://playbox-k815.onrender.com/auth/google/callback')) throw new Error('GOOGLE-DRIVE-SETUP.md debe citar el callback exacto');
   if (!admin.includes('id="createForm"') || !adminJs.includes('/api/admin/games')) throw new Error('el admin no está cableado a la API');
