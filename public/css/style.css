@@ -1366,3 +1366,32 @@ html:fullscreen .game-top, html:-webkit-full-screen .game-top {
   box-shadow:0 0 0 1px #fff8e8,0 12px 25px rgba(0,0,0,.48)!important;
 }
 @media (prefers-reduced-motion:reduce) { .cf-item { transition-duration:.01ms!important; } }
+
+
+/* v039 — modelo Arcade CRT: borde de neón, pixel art y scanlines suaves */
+.cf-stage { perspective:650px; perspective-origin:50% 52%; }
+.cf-track { transform-style:preserve-3d; }
+.cf-item {
+  border:2px solid #55ff78!important; border-radius:8px!important;
+  background:#06110a!important; box-shadow:0 0 8px #4cff7166,0 12px 22px #000b!important;
+  backface-visibility:visible;
+}
+.cf-item::before, .cf-item::after { display:none!important; content:none!important; }
+.cf-item .cf-tilt, .cf-item:hover .cf-tilt {
+  inset:0!important; overflow:hidden!important; border:0!important; border-radius:5px!important;
+  background:#07120a!important; box-shadow:none!important; transform:none!important;
+}
+.cf-item .cf-tilt::before { display:none!important; content:none!important; }
+.cf-item .cf-tilt::after {
+  content:""!important; display:block!important; position:absolute!important; z-index:3!important; inset:0!important;
+  pointer-events:none!important; background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 4px)!important;
+  opacity:.55!important; border:0!important; box-shadow:none!important;
+}
+.cf-item img {
+  position:absolute!important; inset:0!important; width:100%!important; height:100%!important;
+  object-fit:contain!important; object-position:center!important; background:#07120a!important; box-shadow:none!important;
+  image-rendering:auto;
+}
+.cf-item:not(.is-focus) { filter:brightness(.68) saturate(.84)!important; border-color:#36e963!important; box-shadow:0 0 7px #3cff6c55,0 11px 20px #000b!important; }
+.cf-item.is-focus { border-color:#9bffac!important; box-shadow:0 0 0 2px #4cff75,0 0 18px #4aff79,0 17px 28px #000d!important; }
+@media (prefers-reduced-motion:reduce) { .cf-item { transition-duration:.01ms!important; } }
