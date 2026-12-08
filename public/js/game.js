@@ -32,6 +32,26 @@ window.NexoGame = (function () {
 
   const $ = (s) => document.querySelector(s);
 
+  // nombres visibles de los cores (para el rótulo "Probar con …")
+  const CORE_LABELS = {
+    fbneo: 'FBNeo',
+    mame2003_plus: 'MAME 2003+',
+    nestopia: 'Nestopia',
+    fceumm: 'FCEUmm',
+    snes9x: 'Snes9x',
+    gambatte: 'Gambatte',
+    mgba: 'mGBA',
+    genesis_plus_gx: 'Genesis Plus GX',
+    picodrive: 'Picodrive',
+  };
+
+  function altCoreLabel() {
+    const g = currentGame;
+    const alt = g && g.emulator && g.emulator.altCore;
+    if (!alt) return 'Probar core alternativo';
+    return 'Probar con ' + (CORE_LABELS[alt] || alt);
+  }
+
   function overlay(show, opts = {}) {
     const el = $('#gameOverlay');
     if (!show) { el.hidden = true; return; }
@@ -43,19 +63,21 @@ window.NexoGame = (function () {
     const alt = $('#gameAltCore');
     retry.hidden = !opts.retry;
     alt.hidden = !opts.alt;
+    if (opts.alt) alt.textContent = altCoreLabel();
     const ring = el.querySelector('.ring');
     if (ring) ring.hidden = !!opts.error;
   }
 
   async function importRetroKit() {
     const mod = await import('/vendor/retrokit/retrokit.js');
-    // RetroKit registra fbneo y mame2003_plus DOS veces (familia emulatorjs y
-    // libretro) y gana la última: libretro, que busca /cores/*_libretro.js
-    // (no existen). Fuerzo la familia emulatorjs → usa nuestro bundle local
-    // en /emulatorjs-cores/ con fallback al CDN de EmulatorJS.
+    // RetroKit registra varios cores como familia libretro, que los busca en
+    // /cores/*_libretro.js (rutas que no existen acá → 404 y el juego no
+    // arranca). Fuerzo la familia emulatorjs: carga el bundle local
+    // .data (js+wasm del core) desde /emulatorjs-cores/ con fallback al
+    // CDN de EmulatorJS. Así funcionan fbneo, mame2003_plus, nestopia y fceumm.
     try {
       const CoreRegistry = mod.CoreRegistry;
-      for (const id of ['fbneo', 'mame2003_plus']) {
+      for (const id of ['fbneo', 'mame2003_plus', 'nestopia', 'fceumm']) {
         const meta = CoreRegistry && CoreRegistry.getCore(id);
         if (meta) meta.family = 'emulatorjs';
       }
@@ -79,6 +101,8 @@ window.NexoGame = (function () {
       emu = new RetroKit({
         canvas,
         preserveCanvas: true,
+        // bundles .data de los cores (js+wasm) servidos desde public/
+        assetPaths: { emulatorjs: '/emulatorjs-cores/stable/data/cores' },
         debug: false,
         onLog: (msg, level) => {
           if (level === 'error') console.warn('[emu]', msg);

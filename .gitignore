@@ -20,3 +20,7 @@ test-output/
 
 # caché local del catálogo Drive (manifiesto + assets; nunca secretos)
 data/
+
+# excepción: los bundles .data de los cores del emulador (js+wasm empaquetados)
+# viven en public/emulatorjs-cores/stable/data/ y tienen que viajar al deploy
+!public/emulatorjs-cores/stable/data/

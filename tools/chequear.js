@@ -23,6 +23,7 @@ check('Sintaxis JavaScript', () => {
     'server.js',
     'test-ws.js',
     'tools/chequear.js',
+    'tools/probar-juego.js',
     'public/js/app.js',
     'public/js/game.js',
     'public/js/games.js',
@@ -88,6 +89,35 @@ check('Piezas del emulador', () => {
     if (!fs.existsSync(path.join(root, p))) throw new Error('falta ' + p);
     ok(p);
   }
+
+  // bundles .data (7z con js+wasm) de los cores de NES: el loader los pide
+  // a /emulatorjs-cores/stable/data/cores/ — tienen que existir en el repo
+  // para que Render los sirva (sin ellos, fallback al CDN de EmulatorJS).
+  for (const core of ['nestopia', 'fceumm']) {
+    const p = 'public/emulatorjs-cores/stable/data/cores/' + core + '-wasm.data';
+    const full = path.join(root, p);
+    if (!fs.existsSync(full)) throw new Error('falta el bundle del core: ' + p);
+    const size = fs.statSync(full).size;
+    if (size < 500000) throw new Error(p + ' demasiado chico (' + size + ' bytes)');
+    ok(p + ' (' + size + ' bytes)');
+  }
+
+  // el loader no debe apuntar a /cores/*_libretro.js (rutas inexistentes)
+  const game = fs.readFileSync(path.join(root, 'public/js/game.js'), 'utf8');
+  const index = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
+  if (!game.includes("'nestopia', 'fceumm'")) {
+    throw new Error('game.js debe forzar la familia emulatorjs para nestopia y fceumm');
+  }
+  if (!game.includes("assetPaths: { emulatorjs: '/emulatorjs-cores/stable/data/cores' }")) {
+    throw new Error('game.js debe apuntar assetPaths.emulatorjs a los bundles locales');
+  }
+  if (!game.includes('CORE_LABELS') || !game.includes('altCoreLabel')) {
+    throw new Error('game.js debe poner el rótulo del core alternativo según el juego');
+  }
+  if (index.includes('Probar con MAME 2003+')) {
+    throw new Error('el rótulo del core alternativo no debe venir hardcodeado en index.html');
+  }
+  ok('loader NES por familia emulatorjs + bundles locales + rótulo dinámico');
 });
 
 /* 5. package.json saneable para el deploy */

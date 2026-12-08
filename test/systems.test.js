@@ -19,6 +19,13 @@ test('arcade trae fbneo con fallback mame2003_plus', () => {
   assert.strictEqual(SYSTEMS.arcade.family, 'emulatorjs');
 });
 
+test('nes corre por familia emulatorjs con nestopia y fceumm', () => {
+  assert.strictEqual(SYSTEMS.nes.core, 'nestopia');
+  assert.strictEqual(SYSTEMS.nes.altCore, 'fceumm');
+  assert.strictEqual(SYSTEMS.nes.family, 'emulatorjs');
+  assert.strictEqual(SYSTEMS.nes.verified, false, 'NES queda sin verificar hasta que el juego arranque');
+});
+
 test('cada sistema tiene núcleo, extensiones y perfil de mando', () => {
   for (const s of listSystems()) {
     assert.ok(s.core, s.id + ' sin core');
