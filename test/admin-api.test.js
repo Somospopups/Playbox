@@ -438,13 +438,18 @@ test('editar un legacy cambia metadatos sin mover archivos', async () => {
 });
 
 
-test('vaciar catálogo quita fichas del launcher y admin sin borrar archivos de Drive', async () => {
+test('vaciar catálogo repara un manifiesto Drive obsoleto y conserva sus archivos', async () => {
+  const staleManifestId = driveAdapter._state.manifestId;
+  assert.ok(staleManifestId, 'hay un manifiesto Drive creado');
+  driveAdapter._state.files.delete(staleManifestId); // simula el HTTP 404 de Drive
   const filesBefore = driveAdapter._state.files.size;
+  const preservedFileIds = [...driveAdapter._state.files.keys()];
   const deletesBefore = driveAdapter._state.deletes.length;
-  assert.ok(filesBefore > 0, 'hay archivos de Drive que preservar');
+  assert.ok(filesBefore > 0, 'hay ROM e imágenes para preservar');
   const emptied = await req('/api/admin/catalog/empty', { method: 'POST', headers: H() });
   assert.strictEqual(emptied.status, 200, JSON.stringify(emptied.body));
   assert.strictEqual(emptied.body.filesPreserved, true);
+  assert.notStrictEqual(driveAdapter._state.manifestId, staleManifestId, 'se creó un manifiesto nuevo tras el 404');
   const admin = await req('/api/admin/games', { headers: H() });
   assert.deepStrictEqual(admin.body.games, [], 'admin queda vacío');
   const catalog = await req('/api/catalog', { headers: H() });
@@ -453,6 +458,6 @@ test('vaciar catálogo quita fichas del launcher y admin sin borrar archivos de 
   assert.deepStrictEqual(catalog.body.legacyHidden.slice().sort(), legacyIds.slice().sort());
   const launcher = await req('/api/games', { headers: H() });
   assert.deepStrictEqual(launcher.body.games, [], 'launcher sin juegos viejos');
-  assert.strictEqual(driveAdapter._state.files.size, filesBefore, 'archivos Drive conservados');
+  for (const id of preservedFileIds) assert.ok(driveAdapter._state.files.has(id), 'el archivo Drive sigue guardado: ' + id);
   assert.strictEqual(driveAdapter._state.deletes.length, deletesBefore, 'no se borraron archivos de Drive');
 });
