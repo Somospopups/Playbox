@@ -86,7 +86,7 @@ test('con sesión: página, sistemas y estado del drive', async () => {
   assert.strictEqual(sys.body.systems.length, 6);
   const arcade = sys.body.systems.find((s) => s.id === 'arcade');
   assert.strictEqual(arcade.verified, true);
-  assert.strictEqual(sys.body.systems.find((s) => s.id === 'nes').verified, false);
+  assert.strictEqual(sys.body.systems.find((s) => s.id === 'nes').verified, true, 'nes verificada con Super Mario');
 
   const st = await req('/api/admin/drive/status', { headers: H() });
   assert.strictEqual(st.status, 200);
@@ -295,7 +295,7 @@ test('borrado del juego deja todo limpio', async () => {
   assert.ok(!fs.existsSync(path.join(process.env.PB_ROMS_DIR, 'ssriders-v2.zip')), 'ROM local borrado');
 });
 
-test('Super Mario de Drive aparece junto a los estáticos y sigue sin verificar', async () => {
+test('Super Mario de Drive aparece junto a los estáticos (NES ya verificada)', async () => {
   const nes = Buffer.concat([Buffer.from('NES\x1a'), Buffer.alloc(2048, 0)]);
   const fd = multipart(
     { title: 'Super Mario Bros', system: 'nes', genre: 'Plataformas', year: '1985', players: '1–2', desc: 'plataformas NES' },
@@ -313,7 +313,7 @@ test('Super Mario de Drive aparece junto a los estáticos y sigue sin verificar'
   assert.strictEqual(cat.body.source, 'combined');
   const mario = cat.body.games.find((g) => g.id === 'super-mario-bros');
   assert.ok(mario, 'Super Mario entra en /api/catalog');
-  assert.strictEqual(mario.verified, false, 'NES sigue marcado sin verificar');
+  assert.strictEqual(mario.verified, true, 'NES ya está verificada (nestopia y fceumm arrancaron)');
   assert.strictEqual(mario.cat, 'familia');
   assert.strictEqual(mario.emulator.core, 'nestopia');
   assert.match(mario.cover, /^\/library\/super-mario-bros\//);

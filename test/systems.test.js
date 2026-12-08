@@ -4,9 +4,11 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { SYSTEMS, getSystem, listSystems, isRomExtension, extensionOf } = require('../lib/systems');
 
-test('arcade es el único sistema verificado', () => {
+test('arcade y nes verificados; el resto sigue sin verificar', () => {
   assert.strictEqual(SYSTEMS.arcade.verified, true);
-  for (const id of ['nes', 'snes', 'genesis', 'gb', 'gba']) {
+  assert.strictEqual(SYSTEMS.nes.verified, true, 'NES arrancó con Super Mario (nestopia + fceumm)');
+  assert.match(SYSTEMS.nes.notes, /Verificado/, 'nes debe decir verificado');
+  for (const id of ['snes', 'genesis', 'gb', 'gba']) {
     assert.ok(SYSTEMS[id], 'falta ' + id);
     assert.strictEqual(SYSTEMS[id].verified, false, id + ' no puede estar verificado');
     assert.match(SYSTEMS[id].notes, /Sin verificar/, id + ' debe decir sin verificar');
@@ -23,7 +25,7 @@ test('nes corre por familia emulatorjs con nestopia y fceumm', () => {
   assert.strictEqual(SYSTEMS.nes.core, 'nestopia');
   assert.strictEqual(SYSTEMS.nes.altCore, 'fceumm');
   assert.strictEqual(SYSTEMS.nes.family, 'emulatorjs');
-  assert.strictEqual(SYSTEMS.nes.verified, false, 'NES queda sin verificar hasta que el juego arranque');
+  assert.strictEqual(SYSTEMS.nes.verified, true);
 });
 
 test('cada sistema tiene núcleo, extensiones y perfil de mando', () => {

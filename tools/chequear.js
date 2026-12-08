@@ -240,12 +240,21 @@ check('Admin y Google Drive', () => {
   if (!games.includes('let GAMES')) throw new Error('GAMES debe ser `let` para poder combinarse');
   if (!fs.existsSync(path.join(root, 'test/combine.test.js'))) throw new Error('falta test/combine.test.js');
 
+  // el disco de Render es efímero: el catálogo de Drive debe restaurar sus
+  // archivos solo (resync al arrancar + ensureRom bajo demanda en /roms)
+  const catalog = fs.readFileSync(path.join(root, 'lib/catalog.js'), 'utf8');
+  if (!catalog.includes('async function ensureRom')) throw new Error('falta ensureRom en lib/catalog.js');
+  if (!server.includes('catalog.ensureRom')) throw new Error('falta ensureRom bajo demanda para /roms');
+  if (!server.includes('resync de arranque')) throw new Error('falta el resync de arranque que restaura ROMs tras deploy');
+  ok('ROMs de Drive se restauran solos tras cada deploy');
+
   if (!systems.SYSTEMS.arcade.verified) throw new Error('arcade debe quedar como verificado');
-  for (const id of ['nes', 'snes', 'genesis', 'gb', 'gba']) {
+  if (!systems.SYSTEMS.nes.verified) throw new Error('nes debe quedar como verificado (Super Mario arrancó)');
+  for (const id of ['snes', 'genesis', 'gb', 'gba']) {
     if (!systems.SYSTEMS[id]) throw new Error('falta el sistema ' + id);
     if (systems.SYSTEMS[id].verified) throw new Error(id + ' está marcado como verificado sin estarlo');
   }
-  ok('arcade verificado; nes/snes/genesis/gb/gba marcados sin verificar; OAuth drive.file con callback exacto');
+  ok('arcade y nes verificados; snes/genesis/gb/gba sin verificar; OAuth drive.file con callback exacto');
 });
 
 console.log('\n' + (fallos ? `FALLÓ: ${fallos} chequeo(s)` : 'TODO OK ✓'));

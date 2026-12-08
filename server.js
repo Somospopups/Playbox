@@ -20,7 +20,7 @@ const { listSystems } = require('./lib/systems');
 const { LIMITS } = require('./lib/manifest');
 
 const PORT = process.env.PORT || 3000;
-const PB_BUILD = 'v032'; // coincide con PB_VERSION (app.js) y pb-build (index.html)
+const PB_BUILD = 'v033'; // coincide con PB_VERSION (app.js) y pb-build (index.html)
 const ROOM_TTL_MS = 1000 * 60 * 60 * 6;      // sala viva hasta 6 h sin consola
 const MAX_CONTROLLERS = 8;                    // mandos por sala
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin 0/O ni 1/I/L
@@ -177,6 +177,22 @@ const EMU_GAMES = [
   { id: 'simpsons', rom: 'simpsons.zip', cores: ['fbneo', 'mame2003_plus'] },
 ];
 
+/* El disco de Render Free es efímero: cada deploy borra los ROMs cacheados
+ * desde Drive (las portadas ya se restauran solas vía /library). Si falta uno,
+ * lo volvemos a bajar bajo demanda desde el manifiesto antes de responder. */
+app.get('/roms/:name', async (req, res, next) => {
+  const name = String(req.params.name);
+  if (!name || path.basename(name) !== name) return next();
+  const dest = path.join(ROMS_DIR, name);
+  let falta = false;
+  try { falta = fs.statSync(dest).size === 0; } catch { falta = true; }
+  if (!falta) return next();
+  try {
+    const p = await catalog.ensureRom(name);
+    if (p) return res.sendFile(p);
+  } catch { /* sin Drive disponible: 404 normal */ }
+  next();
+});
 app.use('/roms', express.static(ROMS_DIR, { dotfiles: 'ignore' }));
 app.use('/vendor/retrokit', express.static(RETROKIT_DIST));
 
@@ -876,6 +892,15 @@ if (require.main === module) {
     } else {
       syncDriveRoms();
       setInterval(syncDriveRoms, DRIVE_SYNC_MS);
+    }
+    // Resync del manifiesto de Drive: restaura ROMs y assets que el deploy
+    // borró del disco efímero (sólo descarga lo que falta o está incompleto).
+    if (CATALOG_SOURCE !== 'legacy' && !DRIVE_SYNC_DISABLED && driveAdapter.isConfigured() && driveAdapter.hasRefreshToken()) {
+      setTimeout(() => {
+        catalog.resyncStart()
+          .then(() => console.log('[catalogo] resync de arranque en marcha (restaura ROMs tras deploy)'))
+          .catch((e) => console.warn('[catalogo] resync de arranque falló:', e.message));
+      }, 2000);
     }
     console.log(`[catalogo] fuente: ${CATALOG_SOURCE}${driveAdapter.isConfigured() ? ' (OAuth configurado)' : ''}`);
   });

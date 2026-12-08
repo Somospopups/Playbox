@@ -93,7 +93,13 @@ Setup completo paso a paso: **[GOOGLE-DRIVE-SETUP.md](GOOGLE-DRIVE-SETUP.md)**.
 - Por defecto la fuente es **combinada**: los juegos de Drive aparecen junto
   al catálogo estático (los arcade legacy siguen funcionando, sin migración).
   Para volver al sólo-estático: `PB_CATALOG_SOURCE=legacy` en Environment.
+- El disco de Render Free es **efímero**: cada deploy borra los ROMs y assets
+  cacheados de Drive. No hace falta subirlos a mano — al arrancar corre un
+  resync que los restaura desde Drive, y `/roms/` también los baja bajo
+  demanda si faltan (las portadas ya se restauraban vía `/library`).
 - Variables nuevas (sólo en Environment): `GOOGLE_CLIENT_ID`,
   `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_REFRESH_TOKEN`.
 - Para levantar el server en pruebas sin bajar ROMs:
   `PB_DISABLE_DRIVE_SYNC=1 PB_DRIVE_MOCK=1 npm start`.
+- Prueba end-to-end del emulador (Chrome headless, verifica cores y arranque):
+  `node tools/probar-juego.js https://TU-SERVER super-mario-bros alt`.

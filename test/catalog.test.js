@@ -89,7 +89,7 @@ test('edición de metadatos (PATCH) y cambio de sistema', async () => {
   assert.strictEqual(g2.emulator.core, 'nestopia');
   const front = await catalog.listFrontend();
   assert.strictEqual(front[0].cat, 'familia');
-  assert.strictEqual(front[0].verified, false);
+  assert.strictEqual(front[0].verified, true, 'nes está verificada: el verified viene del sistema');
   await catalog.updateGame('sunset-riders', { system: 'arcade' }); // volver a arcade para el resto
   await assert.rejects(catalog.updateGame('no-existe', { title: 'x' }), (e) => e.status === 404);
   await assert.rejects(catalog.updateGame('sunset-riders', { year: '1800' }), (e) => e.status === 400);

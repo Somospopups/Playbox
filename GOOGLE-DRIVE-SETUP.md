@@ -89,10 +89,10 @@ el catálogo estático. Si querés mover un juego a la biblioteca de Drive:
 - `PB_CATALOG_SOURCE=legacy`: sólo el catálogo estático de siempre + sync
   scraping — el interruptor para apagar Drive por completo.
 
-En el launcher, los juegos de sistemas **sin verificar** (nes, snes, genesis,
-gb, gba) muestran el chip **"sin verificar"** junto a los datos; arcade está
-verificado. Que un juego aparezca no significa que ya esté probado: verificar
-un core es una etapa aparte.
+En el launcher, los juegos de sistemas **sin verificar** (snes, genesis,
+gb, gba) muestran el chip **"sin verificar"** junto a los datos; arcade y
+nes están verificados. Que un juego aparezca no significa que ya esté
+probado: verificar un core es una etapa aparte.
 
 El **sync scraping viejo** (`syncDriveRoms`) sigue funcionando como fallback
 de ROMs en cualquier fuente; se apaga sólo con `PB_DISABLE_DRIVE_SYNC=1`.
