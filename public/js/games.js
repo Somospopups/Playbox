@@ -157,13 +157,35 @@ const RECENT_IDS = GAMES.map((g) => g.id);
 /* Copia de referencia: la combina /api/catalog sin pisar los estáticos */
 const STATIC_GAMES = GAMES.slice();
 
+/* Aplica lo que el admin editó sobre un juego legacy (va en /api/catalog
+   como legacyOverrides). Nunca toca el objeto estático original. */
+function applyLegacyOverride(g, ov) {
+  if (!ov || typeof ov !== 'object') return g;
+  const out = { ...g };
+  for (const k of ['title', 'genre', 'year', 'players', 'desc']) {
+    if (ov[k] !== undefined) out[k] = ov[k];
+  }
+  if (ov.coreRom !== undefined && g.emulator) out.emulator = { ...g.emulator, coreRom: ov.coreRom };
+  return out;
+}
+
 /* Combina el catálogo estático con los juegos de Drive.
    - Drive pisa un estático si comparten id (mismo juego, datos del admin).
+   - legacyState.hidden los saca del launcher (el admin los "quitó": sólo la
+     entrada, los ROMs siguen en su lugar) y legacyState.overrides aplica las
+     ediciones de metadatos hechas desde /admin.
    - El orden conserva los estáticos primero y agrega los de Drive al final. */
-function combineCatalog(driveGames) {
+function combineCatalog(driveGames, legacyState) {
   const list = Array.isArray(driveGames) ? driveGames.filter((g) => g && g.id) : [];
   const ids = new Set(list.map((g) => g.id));
-  return STATIC_GAMES.filter((g) => !ids.has(g.id)).concat(list);
+  const hidden = new Set(
+    legacyState && Array.isArray(legacyState.hidden) ? legacyState.hidden : []
+  );
+  const overrides = (legacyState && legacyState.overrides) || {};
+  const statics = STATIC_GAMES
+    .filter((g) => !ids.has(g.id) && !hidden.has(g.id))
+    .map((g) => applyLegacyOverride(g, overrides[g.id]));
+  return statics.concat(list);
 }
 
 if (typeof module !== 'undefined' && module.exports) {

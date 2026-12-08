@@ -248,6 +248,21 @@ check('Admin y Google Drive', () => {
   if (!server.includes('resync de arranque')) throw new Error('falta el resync de arranque que restaura ROMs tras deploy');
   ok('ROMs de Drive se restauran solos tras cada deploy');
 
+  // el admin administra también los legacy del launcher: lista unificada con
+  // fuente marcada, quitar = ocultar la entrada sin tocar los ROMs
+  if (!catalog.includes('async function listAdminGames')) throw new Error('falta listAdminGames (lista unificada) en lib/catalog.js');
+  if (!catalog.includes('async function hideLegacy')) throw new Error('falta hideLegacy en lib/catalog.js');
+  if (!server.includes("'/api/admin/games/:id/restore'")) throw new Error('falta la ruta de restaurar un legacy');
+  if (!server.includes('catalog.isLegacyId')) throw new Error('falta el despacho legacy en PATCH/DELETE');
+  if (!server.includes('legacyHidden')) throw new Error('/api/catalog debe enviar legacyHidden');
+  if (!games.includes('legacyState.hidden')) throw new Error('combineCatalog no aplica legacyHidden');
+  if (!adminJs.includes('data-act="quit"') || !adminJs.includes('data-act="restore"')) throw new Error('el admin no ofrece quitar/restaurar legacy');
+  if (!adminJs.includes('badge src-l') || !adminJs.includes('badge src-d')) throw new Error('el admin no marca la fuente de cada juego');
+  if (!fs.existsSync(path.join(root, 'test/admin-api.test.js')) || !fs.readFileSync(path.join(root, 'test/admin-api.test.js'), 'utf8').includes('no borra su ROM')) {
+    throw new Error('falta la prueba de que quitar un legacy no borra su ROM');
+  }
+  ok('admin unificado legacy+drive, quitar sin borrar ROMs, con prueba');
+
   if (!systems.SYSTEMS.arcade.verified) throw new Error('arcade debe quedar como verificado');
   if (!systems.SYSTEMS.nes.verified) throw new Error('nes debe quedar como verificado (Super Mario arrancó)');
   for (const id of ['snes', 'genesis', 'gb', 'gba']) {

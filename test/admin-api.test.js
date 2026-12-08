@@ -124,7 +124,10 @@ test('alta de juego con portada, captura y ROM', async () => {
   assert.strictEqual(r.body.game.emulator.core, 'fbneo');
 
   const list = await req('/api/admin/games', { headers: H() });
-  assert.strictEqual(list.body.games.length, 1);
+  const soloDrive = list.body.games.filter((g) => g.source === 'drive');
+  assert.strictEqual(soloDrive.length, 1, 'lista unificada: sólo el recién creado como drive');
+  assert.strictEqual(soloDrive[0].id, 'sunset-riders');
+  assert.strictEqual(list.body.games.filter((g) => g.source === 'legacy').length, 10, 'los 10 legacy están en la lista');
 
   const cat = await req('/api/catalog', { headers: H() });
   assert.strictEqual(cat.body.games.length, 1);
@@ -177,7 +180,8 @@ test('altas inválidas: extensión, magia y campos', async () => {
   assert.strictEqual(noTitle.status, 400);
 
   const list = await req('/api/admin/games', { headers: H() });
-  assert.strictEqual(list.body.games.length, 1, 'los rechazos no crean juegos');
+  assert.strictEqual(list.body.games.filter((g) => g.source === 'drive').length, 1, 'los rechazos no crean juegos');
+  assert.strictEqual(list.body.games.length, 11, 'lista unificada: 10 legacy + 1 de Drive');
 });
 
 test('edición por PATCH y rechazo de datos malos', async () => {
@@ -284,7 +288,8 @@ test('borrado del juego deja todo limpio', async () => {
   assert.strictEqual(del.status, 200, JSON.stringify(del.body));
 
   const list = await req('/api/admin/games', { headers: H() });
-  assert.strictEqual(list.body.games.length, 0);
+  assert.strictEqual(list.body.games.filter((g) => g.source === 'drive').length, 0, 'el juego de Drive desapareció');
+  assert.strictEqual(list.body.games.filter((g) => g.source === 'legacy').length, 10, 'borrar un drive no toca los legacy');
 
   const cat = await req('/api/catalog', { headers: H() });
   assert.deepStrictEqual(cat.body.games, []);
@@ -329,4 +334,103 @@ test('Super Mario de Drive aparece junto a los estáticos (NES ya verificada)', 
   assert.strictEqual(entry.rom, 'supermario.nes');
   assert.strictEqual(entry.ready, true, 'el ROM quedó en ROMS_DIR al subirlo');
   assert.deepStrictEqual(entry.cores, ['nestopia', 'fceumm']);
+});
+
+test('lista unificada del admin: legacy y drive con su fuente', async () => {
+  const list = await req('/api/admin/games', { headers: H() });
+  assert.strictEqual(list.status, 200, JSON.stringify(list.body));
+  const games = list.body.games;
+
+  // los 10 juegos del launcher marcados como legacy (los 5 arcade + los placeholders)
+  const legacyIds = ['ssriders', 'captain', 'cadillacs', 'mslug3', 'simpsons', 'islander', 'mario', 'circus', 'excitebike', 'bomberman'];
+  for (const id of legacyIds) {
+    const g = games.find((x) => x.id === id);
+    assert.ok(g, 'falta el legacy ' + id);
+    assert.strictEqual(g.source, 'legacy', id + ' debe decir source legacy');
+  }
+  const cap = games.find((x) => x.id === 'captain');
+  assert.strictEqual(cap.files.rom.name, 'captcom.zip', 'el legacy arcade declara su ROM');
+  assert.ok(String(cap.coverPath).startsWith('assets/covers/'), 'la portada legacy apunta a assets/covers');
+  const placeholder = games.find((x) => x.id === 'islander');
+  assert.ok(!placeholder.files.rom, 'los placeholders no tienen ROM');
+
+  // y los de Drive marcados como drive
+  const mario = games.find((x) => x.id === 'super-mario-bros');
+  assert.ok(mario, 'falta Super Mario (Drive)');
+  assert.strictEqual(mario.source, 'drive');
+  assert.strictEqual(games.length, 11, '10 legacy + 1 de Drive');
+});
+
+test('quitar un legacy lo saca del catálogo pero no borra su ROM', async () => {
+  const romPath = path.join(process.env.PB_ROMS_DIR, 'captcom.zip');
+  const contenido = zipBuf(4096);
+  fs.writeFileSync(romPath, contenido);
+
+  const del = await req('/api/admin/games/captain', { method: 'DELETE', headers: H() });
+  assert.strictEqual(del.status, 200, JSON.stringify(del.body));
+  assert.strictEqual(del.body.source, 'legacy');
+  assert.strictEqual(del.body.hidden, true);
+
+  // el ROM queda byte a byte igual: ni borrado ni modificado, sin migración
+  assert.ok(fs.existsSync(romPath), 'el ROM legacy NO se borra');
+  assert.deepStrictEqual(fs.readFileSync(romPath), contenido, 'el ROM legacy NO se modifica');
+
+  // desaparece de lo que ve el launcher...
+  const games = await req('/api/games', { headers: H() });
+  assert.ok(!games.body.games.some((g) => g.id === 'captain'), 'ya no aparece en /api/games');
+  const cat = await req('/api/catalog', { headers: H() });
+  assert.ok(Array.isArray(cat.body.legacyHidden) && cat.body.legacyHidden.includes('captain'), 'legacyHidden lo lista');
+  const list = await req('/api/admin/games', { headers: H() });
+  const entry = list.body.games.find((g) => g.id === 'captain');
+  assert.ok(entry, 'el admin lo sigue mostrando para poder restaurarlo');
+  assert.strictEqual(entry.hidden, true, 'marcado como oculto');
+
+  // ...y se puede restaurar
+  const back = await req('/api/admin/games/captain/restore', { method: 'POST', headers: H() });
+  assert.strictEqual(back.status, 200, JSON.stringify(back.body));
+  assert.strictEqual(back.body.game.hidden, false);
+  const games2 = await req('/api/games', { headers: H() });
+  assert.ok(games2.body.games.some((g) => g.id === 'captain'), 'vuelve a /api/games tras restaurar');
+  assert.ok(fs.existsSync(romPath), 'el ROM siguió intacto durante todo el proceso');
+  assert.deepStrictEqual(fs.readFileSync(romPath), contenido, 'el ROM sigue byte a byte igual');
+});
+
+test('editar un legacy cambia metadatos sin mover archivos', async () => {
+  const romPath = path.join(process.env.PB_ROMS_DIR, 'cadillacs.zip');
+  fs.writeFileSync(romPath, zipBuf(2048));
+
+  const ok = await req('/api/admin/games/cadillacs', {
+    method: 'PATCH',
+    headers: { ...H(), 'content-type': 'application/json' },
+    body: JSON.stringify({ title: 'Cadillacs and Dinosaurs (DX)', genre: 'Beat em up' }),
+  });
+  assert.strictEqual(ok.status, 200, JSON.stringify(ok.body));
+  assert.strictEqual(ok.body.game.source, 'legacy');
+  assert.strictEqual(ok.body.game.title, 'Cadillacs and Dinosaurs (DX)');
+
+  // el admin lo ve editado y el launcher lo recibiría vía legacyOverrides
+  const list = await req('/api/admin/games', { headers: H() });
+  assert.strictEqual(list.body.games.find((g) => g.id === 'cadillacs').title, 'Cadillacs and Dinosaurs (DX)');
+  const cat = await req('/api/catalog', { headers: H() });
+  assert.strictEqual(cat.body.legacyOverrides.cadillacs.title, 'Cadillacs and Dinosaurs (DX)');
+
+  // el sistema de un legacy no se cambia (rompería el core del launcher)
+  const sys = await req('/api/admin/games/cadillacs', {
+    method: 'PATCH',
+    headers: { ...H(), 'content-type': 'application/json' },
+    body: JSON.stringify({ system: 'nes' }),
+  });
+  assert.strictEqual(sys.status, 400);
+
+  // los archivos no se tocaron
+  assert.ok(fs.existsSync(romPath), 'el ROM legacy sigue ahí');
+  assert.deepStrictEqual(fs.readFileSync(romPath), zipBuf(2048), 'el ROM no se modificó');
+
+  // volver a como estaba
+  const undo = await req('/api/admin/games/cadillacs', {
+    method: 'PATCH',
+    headers: { ...H(), 'content-type': 'application/json' },
+    body: JSON.stringify({ title: 'Cadillacs and Dinosaurs', genre: 'Beat-em-up' }),
+  });
+  assert.strictEqual(undo.status, 200, JSON.stringify(undo.body));
 });

@@ -42,3 +42,27 @@ test('si Drive repite un id, pisa el estático sin duplicar', () => {
   assert.strictEqual(merged.find((g) => g.id === 'ssriders').title, 'Sunset Riders (Drive)');
   assert.ok(merged.some((g) => g.id === 'mario'), 'los demás estáticos siguen');
 });
+
+test('legacyHidden (quitado desde el admin) lo saca del launcher', () => {
+  const merged = combineCatalog([], { hidden: ['ssriders'], overrides: {} });
+  assert.strictEqual(merged.length, STATIC_GAMES.length - 1, 'sólo falta el quitado');
+  assert.ok(!merged.some((g) => g.id === 'ssriders'), 'ya no aparece en el launcher');
+  assert.ok(merged.some((g) => g.id === 'captain'), 'los demás siguen');
+  assert.ok(STATIC_GAMES.some((g) => g.id === 'ssriders'), 'el estático original queda intacto');
+  // sin legacyState se comporta como antes
+  assert.deepStrictEqual(combineCatalog([]), STATIC_GAMES);
+});
+
+test('legacyOverrides aplica ediciones del admin sin pisar a Drive', () => {
+  const merged = combineCatalog([MARIO], {
+    hidden: [],
+    overrides: { captain: { title: 'Capitán Commando DX' }, 'super-mario-bros': { title: 'No me ve' } },
+  });
+  const cap = merged.find((g) => g.id === 'captain');
+  assert.strictEqual(cap.title, 'Capitán Commando DX', 'la edición se aplica');
+  assert.strictEqual(cap.emulator.core, 'fbneo', 'el emulator no se toca');
+  assert.strictEqual(STATIC_GAMES.find((g) => g.id === 'captain').title, 'Capitán Commando', 'el original queda igual');
+  // los overrides son para los estáticos: un juego de Drive no los recibe
+  assert.strictEqual(merged.find((g) => g.id === 'super-mario-bros').title, 'Super Mario Bros');
+  assert.ok(merged.some((g) => g.id === 'mario'), 'el estático sigue');
+});

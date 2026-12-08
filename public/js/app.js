@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v033 · 07/12/2026';
+  const PB_VERSION = 'v034 · 07/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -87,15 +87,22 @@
   const getGame = (id) => GAMES.find((g) => g.id === id);
 
   /* Catálogo dinámico: /api/catalog combina Drive con los estáticos.
-     Si no hay (legacy / Drive caído), GAMES sigue siendo el estático. */
+     Si no hay (legacy / Drive caído), GAMES sigue siendo el estático;
+     legacyHidden/legacyOverrides aplican lo que el admin cambió. */
   async function loadCatalog() {
     try {
       const r = await fetch('/api/catalog', { cache: 'no-store' });
       if (!r.ok) return;
       const data = await r.json();
-      if (!data || !Array.isArray(data.games)) return;
-      if (data.source !== 'combined' && data.source !== 'drive') return;
-      GAMES = combineCatalog(data.games);
+      if (!data) return;
+      const legacyState = { hidden: data.legacyHidden || [], overrides: data.legacyOverrides || {} };
+      if (data.source === 'legacy') {
+        GAMES = combineCatalog([], legacyState);
+      } else {
+        if (!Array.isArray(data.games)) return;
+        if (data.source !== 'combined' && data.source !== 'drive') return;
+        GAMES = combineCatalog(data.games, legacyState);
+      }
       if (state.col > GAMES.length - 1) state.col = Math.max(0, GAMES.length - 1);
       state.heroId = null;
       if (state.screen === 'home' || state.screen === 'boot') renderHome();

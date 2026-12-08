@@ -76,6 +76,10 @@
     }
     .badge.v { color: var(--acc); border-color: rgba(114,255,140,.4); }
     .badge.u { color: var(--warn); border-color: rgba(251,191,36,.4); }
+    .badge.src-l { color: #93c5fd; border-color: rgba(147,197,253,.45); }
+    .badge.src-d { color: #c4b5fd; border-color: rgba(196,181,253,.45); }
+    .badge.h { color: var(--muted); border-color: var(--line); background: var(--panel2); }
+    .game.is-hidden-game { opacity: .55; }
     .acts { display: flex; gap: 6px; flex-wrap: wrap; }
     #msg { min-height: 22px; font-size: 13.5px; margin: 8px 0; }
     #msg.err { color: var(--err); }
@@ -179,14 +183,17 @@
       <input type="text" id="eTitle" maxlength="80" required>
       <label for="eSystem">Sistema</label>
       <select id="eSystem"></select>
+      <p class="note hidden" id="eSysNote">Juego legacy del launcher: el sistema no se cambia (sólo metadatos).</p>
       <label for="eGenre">Género</label>
       <input type="text" id="eGenre" maxlength="40">
       <label for="eYear">Año</label>
       <input type="number" id="eYear" min="1970" max="2036">
       <label for="ePlayers">Jugadores</label>
       <input type="text" id="ePlayers" maxlength="12">
-      <label for="eCoreRom">Nombre de set en el core</label>
-      <input type="text" id="eCoreRom" maxlength="120">
+      <div id="eCoreRomRow">
+        <label for="eCoreRom">Nombre de set en el core</label>
+        <input type="text" id="eCoreRom" maxlength="120">
+      </div>
       <label for="eDesc">Descripción</label>
       <textarea id="eDesc" maxlength="1000"></textarea>
       <div class="row" style="margin-top:14px">
@@ -228,6 +235,6 @@
     </form>
   </dialog>
 
-  <script src="js/admin.js"></script>
+  <script src="js/admin.js?v=034"></script>
 </body>
 </html>

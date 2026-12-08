@@ -20,7 +20,7 @@ const { listSystems } = require('./lib/systems');
 const { LIMITS } = require('./lib/manifest');
 
 const PORT = process.env.PORT || 3000;
-const PB_BUILD = 'v033'; // coincide con PB_VERSION (app.js) y pb-build (index.html)
+const PB_BUILD = 'v034'; // coincide con PB_VERSION (app.js) y pb-build (index.html)
 const ROOM_TTL_MS = 1000 * 60 * 60 * 6;      // sala viva hasta 6 h sin consola
 const MAX_CONTROLLERS = 8;                    // mandos por sala
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin 0/O ni 1/I/L
@@ -164,7 +164,10 @@ const driveAdapter = process.env.PB_DRIVE_MOCK === '1'
   ? require('./lib/drive-mock')
   : require('./lib/drive');
 const DATA_DIR = process.env.PB_DATA_DIR || path.join(__dirname, 'data');
-const catalog = createCatalog(driveAdapter, { cacheDir: DATA_DIR, romsDir: ROMS_DIR });
+// El catálogo estático del launcher (public/js/games.js) se administra desde
+// /admin junto a los de Drive; "quitar" un legacy sólo oculta su entrada.
+const { STATIC_GAMES } = require('./public/js/games');
+const catalog = createCatalog(driveAdapter, { cacheDir: DATA_DIR, romsDir: ROMS_DIR, legacyGames: STATIC_GAMES });
 const CATALOG_SOURCE = String(process.env.PB_CATALOG_SOURCE || '').toLowerCase() === 'legacy' ? 'legacy' : 'combined';
 const DRIVE_SYNC_DISABLED = !!process.env.PB_DISABLE_DRIVE_SYNC;
 
@@ -200,7 +203,9 @@ app.use('/vendor/retrokit', express.static(RETROKIT_DIST));
 // En fuente combinada responden los estáticos Y los de Drive (Drive pisa
 // si comparten id): los ROMs legacy siguen funcionando sin migración.
 app.get('/api/games', async (req, res) => {
-  const statics = EMU_GAMES.map((g) => {
+  // los legacy que el admin quitó no aparecen (sus archivos siguen en pie)
+  const hidden = new Set((await catalog.getLegacyState()).hidden);
+  const statics = EMU_GAMES.filter((g) => !hidden.has(g.id)).map((g) => {
     let ready = false;
     let size = 0;
     try {
@@ -512,7 +517,7 @@ app.get('/api/admin/drive/status', async (req, res) => {
 });
 
 app.get('/api/admin/games', async (req, res) => {
-  try { res.json({ games: await catalog.listGames() }); } catch (e) { sendErr(res, e); }
+  try { res.json({ games: await catalog.listAdminGames() }); } catch (e) { sendErr(res, e); }
 });
 
 app.post('/api/admin/games', async (req, res) => {
@@ -532,16 +537,36 @@ app.post('/api/admin/games', async (req, res) => {
   }
 });
 
-app.patch('/api/admin/games/:id', (req, res) => {
-  catalog.updateGame(req.params.id, req.body || {})
-    .then((game) => res.json({ game }))
-    .catch((e) => sendErr(res, e));
+app.patch('/api/admin/games/:id', async (req, res) => {
+  try {
+    let game;
+    try {
+      game = await catalog.updateGame(req.params.id, req.body || {});
+    } catch (e) {
+      // no está en Drive: si es un legacy del launcher, se edita su entrada
+      if (e.status !== 404 || !catalog.isLegacyId(req.params.id)) throw e;
+      game = await catalog.updateLegacy(req.params.id, req.body || {});
+    }
+    res.json({ game });
+  } catch (e) { sendErr(res, e); }
 });
 
-app.delete('/api/admin/games/:id', (req, res) => {
-  catalog.deleteGame(req.params.id)
-    .then((r) => res.json(r))
-    .catch((e) => sendErr(res, e));
+app.delete('/api/admin/games/:id', async (req, res) => {
+  try {
+    let r;
+    try {
+      r = await catalog.deleteGame(req.params.id);
+    } catch (e) {
+      // un legacy se quita del catálogo sin tocar sus archivos ROM
+      if (e.status !== 404 || !catalog.isLegacyId(req.params.id)) throw e;
+      r = await catalog.hideLegacy(req.params.id);
+    }
+    res.json(r);
+  } catch (e) { sendErr(res, e); }
+});
+
+app.post('/api/admin/games/:id/restore', async (req, res) => {
+  try { res.json({ game: await catalog.restoreLegacy(req.params.id) }); } catch (e) { sendErr(res, e); }
 });
 
 app.post('/api/admin/games/:id/rom', async (req, res) => {
@@ -598,11 +623,15 @@ app.get('/admin', (req, res) => {
 });
 
 app.get('/api/catalog', async (req, res) => {
-  if (CATALOG_SOURCE === 'legacy') return res.json({ source: 'legacy' });
+  // legacyHidden/legacyOverrides: lo que el admin cambió sobre los estáticos
+  const st = await catalog.getLegacyState();
+  if (CATALOG_SOURCE === 'legacy') {
+    return res.json({ source: 'legacy', legacyHidden: st.hidden, legacyOverrides: st.overrides });
+  }
   try {
     const games = await catalog.listFrontend();
     // el frontend combina estos juegos con los estáticos (combineCatalog)
-    res.json({ source: 'combined', games });
+    res.json({ source: 'combined', games, legacyHidden: st.hidden, legacyOverrides: st.overrides });
   } catch (e) {
     // sin Drive ni copia local: el frontend conserva su catálogo estático
     res.json({ source: 'combined', unavailable: true, error: e.message || String(e) });

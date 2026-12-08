@@ -151,13 +151,21 @@
   }
 
   /* ---------------- juegos ---------------- */
-  function badgeFor(g) {
+  function badgesFor(g) {
+    let b = g.source === 'drive'
+      ? '<span class="badge src-d">drive</span>'
+      : '<span class="badge src-l">legacy</span>';
     const s = sysOf(g.system);
-    if (s && s.verified) return '<span class="badge v">verificado</span>';
-    return '<span class="badge u">sin verificar</span>';
+    // los legacy sin ROM (placeholders de etapas futuras) no llevan chip de verificación
+    if (g.source === 'drive' || (g.files && g.files.rom)) {
+      b += s && s.verified ? '<span class="badge v">verificado</span>' : '<span class="badge u">sin verificar</span>';
+    }
+    if (g.hidden) b += '<span class="badge h">oculta</span>';
+    return b;
   }
 
   function coverSrc(g) {
+    if (g.source !== 'drive') return g.coverPath || ''; // legacy: assets/covers/...
     return g.files && g.files.cover && g.files.cover.name
       ? '/library/' + encodeURIComponent(g.id) + '/' + encodeURIComponent(g.files.cover.name)
       : '';
@@ -166,7 +174,7 @@
   function renderGames() {
     const list = $('#gamesList');
     if (!games.length) {
-      list.innerHTML = '<p class="muted">Todavía no hay juegos en el manifiesto. Si venís de la biblioteca vieja, subí los ROMs desde este formulario (migración manual).</p>';
+      list.innerHTML = '<p class="muted">No hay juegos en el catálogo.</p>';
       return;
     }
     list.innerHTML = games.map((g) => {
@@ -174,18 +182,31 @@
       const thumb = src
         ? '<img src="' + esc(src) + '" alt="" onerror="this.style.visibility=\'hidden\'">'
         : '<div style="width:74px;height:54px;border-radius:7px;background:var(--panel2);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:10.5px;text-align:center">sin<br>portada</div>';
-      const rom = g.files && g.files.rom ? g.files.rom : { name: '—', size: 0 };
+      const rom = g.files && g.files.rom ? g.files.rom : null;
+      const sysLabel = g.system || g.cat || '—';
+      const romLabel = rom ? esc(rom.name) + ' · ' + fmtSize(rom.size) : 'sin ROM';
       const extra = [g.genre, g.year].filter(Boolean).map(esc).join(' · ');
-      return '<div class="game" data-id="' + esc(g.id) + '">' +
+      let acts;
+      if (g.source === 'drive') {
+        acts =
+          '<button class="btn mini ghost" data-act="edit">Editar</button>' +
+          '<button class="btn mini ghost" data-act="assets">Imágenes</button>' +
+          '<button class="btn mini ghost" data-act="rom">ROM</button>' +
+          '<button class="btn mini danger" data-act="del">Borrar</button>';
+      } else if (g.hidden) {
+        acts =
+          '<button class="btn mini ghost" data-act="edit">Editar</button>' +
+          '<button class="btn mini ghost" data-act="restore">Restaurar</button>';
+      } else {
+        acts =
+          '<button class="btn mini ghost" data-act="edit">Editar</button>' +
+          '<button class="btn mini danger" data-act="quit">Quitar</button>';
+      }
+      return '<div class="game' + (g.hidden ? ' is-hidden-game' : '') + '" data-id="' + esc(g.id) + '">' +
         thumb +
-        '<div class="meta"><b>' + esc(g.title) + badgeFor(g) + '</b>' +
-        '<small>' + esc(g.system) + ' · ' + esc(rom.name) + ' · ' + fmtSize(rom.size) + (extra ? ' · ' + extra : '') + '</small></div>' +
-        '<div class="acts">' +
-        '<button class="btn mini ghost" data-act="edit">Editar</button>' +
-        '<button class="btn mini ghost" data-act="assets">Imágenes</button>' +
-        '<button class="btn mini ghost" data-act="rom">ROM</button>' +
-        '<button class="btn mini danger" data-act="del">Borrar</button>' +
-        '</div></div>';
+        '<div class="meta"><b>' + esc(g.title) + badgesFor(g) + '</b>' +
+        '<small>' + esc(sysLabel) + ' · ' + romLabel + (extra ? ' · ' + extra : '') + '</small></div>' +
+        '<div class="acts">' + acts + '</div></div>';
     }).join('');
   }
 
@@ -241,14 +262,19 @@
     const act = btn.dataset.act;
 
     if (act === 'edit') {
+      const isLegacy = g.source !== 'drive';
       $('#eId').value = g.id;
       $('#eTitle').value = g.title;
-      fillSystemSelect($('#eSystem'), g.system);
+      fillSystemSelect($('#eSystem'), g.system || undefined);
+      $('#eSystem').disabled = isLegacy;
+      $('#eSysNote').classList.toggle('hidden', !isLegacy);
       $('#eGenre').value = g.genre || '';
       $('#eYear').value = g.year || '';
       $('#ePlayers').value = g.players || '';
       $('#eCoreRom').value = (g.emulator && g.emulator.coreRom) || '';
+      $('#eCoreRomRow').classList.toggle('hidden', !g.emulator);
       $('#eDesc').value = g.desc || '';
+      $('#dlgEdit h3').textContent = isLegacy ? 'Editar juego legacy' : 'Editar juego';
       $('#dlgEdit').showModal();
       return;
     }
@@ -281,20 +307,51 @@
         btn.disabled = false;
       }
     }
+
+    if (act === 'quit') {
+      if (!confirm('Quitar «' + g.title + '» del catálogo?\n\nSólo se oculta la entrada: el archivo ROM y sus imágenes NO se borran.')) return;
+      btn.disabled = true;
+      try {
+        await api('/api/admin/games/' + encodeURIComponent(id), { method: 'DELETE' });
+        setMsg('«' + g.title + '» quitado del catálogo ✓ — el ROM sigue en su lugar', 'ok');
+        await Promise.all([loadGames(), loadStatus()]);
+      } catch (err) {
+        setMsg(err.message, 'err');
+        btn.disabled = false;
+      }
+    }
+
+    if (act === 'restore') {
+      btn.disabled = true;
+      try {
+        await api('/api/admin/games/' + encodeURIComponent(id) + '/restore', { method: 'POST' });
+        setMsg('«' + g.title + '» volvió al catálogo ✓', 'ok');
+        await Promise.all([loadGames(), loadStatus()]);
+      } catch (err) {
+        setMsg(err.message, 'err');
+        btn.disabled = false;
+      }
+    }
   });
 
   $('#dlgEdit').addEventListener('close', async () => {
     if ($('#dlgEdit').returnValue !== 'save') return;
     const id = $('#eId').value;
+    const g = games.find((x) => x.id === id);
+    const isLegacy = !!g && g.source !== 'drive';
     const body = {
       title: $('#eTitle').value.trim(),
-      system: $('#eSystem').value,
       genre: $('#eGenre').value.trim(),
       year: $('#eYear').value ? Number($('#eYear').value) : '',
       players: $('#ePlayers').value.trim(),
-      coreRom: $('#eCoreRom').value.trim(),
       desc: $('#eDesc').value.trim(),
     };
+    if (!isLegacy) {
+      body.system = $('#eSystem').value;
+      body.coreRom = $('#eCoreRom').value.trim();
+    } else if (g.emulator) {
+      body.coreRom = $('#eCoreRom').value.trim();
+    }
     try {
       await api('/api/admin/games/' + encodeURIComponent(id), {
         method: 'PATCH',
