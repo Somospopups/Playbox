@@ -20,7 +20,7 @@ const { listSystems } = require('./lib/systems');
 const { LIMITS } = require('./lib/manifest');
 
 const PORT = process.env.PORT || 3000;
-const PB_BUILD = 'v034'; // coincide con PB_VERSION (app.js) y pb-build (index.html)
+const PB_BUILD = 'v035'; // coincide con PB_VERSION (app.js) y pb-build (index.html)
 const ROOM_TTL_MS = 1000 * 60 * 60 * 6;      // sala viva hasta 6 h sin consola
 const MAX_CONTROLLERS = 8;                    // mandos por sala
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin 0/O ni 1/I/L
@@ -518,6 +518,10 @@ app.get('/api/admin/drive/status', async (req, res) => {
 
 app.get('/api/admin/games', async (req, res) => {
   try { res.json({ games: await catalog.listAdminGames() }); } catch (e) { sendErr(res, e); }
+});
+
+app.post('/api/admin/catalog/empty', async (req, res) => {
+  try { res.json(await catalog.clearCatalogForFreshStart()); } catch (e) { sendErr(res, e); }
 });
 
 app.post('/api/admin/games', async (req, res) => {

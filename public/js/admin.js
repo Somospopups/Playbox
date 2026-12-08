@@ -232,6 +232,22 @@
     }
   });
 
+  $('#btnEmptyCatalog').addEventListener('click', async () => {
+    if (!confirm('¿Vaciar el catálogo para empezar de cero? Se quitarán todas las fichas del launcher y del administrador. Los ROMs y las imágenes se conservarán en Google Drive.')) return;
+    const btn = $('#btnEmptyCatalog');
+    btn.disabled = true;
+    setMsg('Vaciando el catálogo…', '');
+    try {
+      const r = await api('/api/admin/catalog/empty', { method: 'POST' });
+      setMsg('Catálogo vacío ✓. Los archivos quedan conservados en Drive.', 'ok');
+      await Promise.all([loadGames(), loadStatus()]);
+    } catch (e) {
+      setMsg(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   $('#fSystem').addEventListener('change', syncSystemNote);
 
   $('#createForm').addEventListener('submit', async (e) => {

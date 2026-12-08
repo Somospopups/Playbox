@@ -13,7 +13,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { server } = require('../server');
+const { server, driveAdapter } = require('../server');
 
 let base = '';
 let cookie = '';
@@ -69,6 +69,7 @@ const H = () => ({ cookie });
 
 test('el portal exige sesión en todo lo del admin', async () => {
   assert.strictEqual((await req('/api/admin/games')).status, 401);
+  assert.strictEqual((await req('/api/admin/catalog/empty', { method: 'POST' })).status, 401);
   assert.strictEqual((await req('/api/catalog')).status, 401);
   assert.strictEqual((await req('/api/admin/drive/status')).status, 401);
   const adminPage = await req('/admin', { headers: { accept: 'text/html' }, redirect: 'manual' });
@@ -80,6 +81,7 @@ test('con sesión: página, sistemas y estado del drive', async () => {
   const page = await req('/admin', { headers: H() });
   assert.strictEqual(page.status, 200);
   assert.match(page.body, /id="createForm"/);
+  assert.match(page.body, /id="btnEmptyCatalog"/);
 
   const sys = await req('/api/admin/systems', { headers: H() });
   assert.strictEqual(sys.status, 200);
@@ -433,4 +435,24 @@ test('editar un legacy cambia metadatos sin mover archivos', async () => {
     body: JSON.stringify({ title: 'Cadillacs and Dinosaurs', genre: 'Beat-em-up' }),
   });
   assert.strictEqual(undo.status, 200, JSON.stringify(undo.body));
+});
+
+
+test('vaciar catálogo quita fichas del launcher y admin sin borrar archivos de Drive', async () => {
+  const filesBefore = driveAdapter._state.files.size;
+  const deletesBefore = driveAdapter._state.deletes.length;
+  assert.ok(filesBefore > 0, 'hay archivos de Drive que preservar');
+  const emptied = await req('/api/admin/catalog/empty', { method: 'POST', headers: H() });
+  assert.strictEqual(emptied.status, 200, JSON.stringify(emptied.body));
+  assert.strictEqual(emptied.body.filesPreserved, true);
+  const admin = await req('/api/admin/games', { headers: H() });
+  assert.deepStrictEqual(admin.body.games, [], 'admin queda vacío');
+  const catalog = await req('/api/catalog', { headers: H() });
+  assert.deepStrictEqual(catalog.body.games, [], 'catálogo dinámico vacío');
+  const legacyIds = require('../public/js/games').STATIC_GAMES.map((g) => g.id);
+  assert.deepStrictEqual(catalog.body.legacyHidden.slice().sort(), legacyIds.slice().sort());
+  const launcher = await req('/api/games', { headers: H() });
+  assert.deepStrictEqual(launcher.body.games, [], 'launcher sin juegos viejos');
+  assert.strictEqual(driveAdapter._state.files.size, filesBefore, 'archivos Drive conservados');
+  assert.strictEqual(driveAdapter._state.deletes.length, deletesBefore, 'no se borraron archivos de Drive');
 });
