@@ -1336,3 +1336,33 @@ html:fullscreen .game-top, html:-webkit-full-screen .game-top {
 @media (max-height:560px) and (min-width:761px) {
   .cf-item { height:min(50vh,300px); }
 }
+
+
+/* v038 — modelo 5: portada limpia, 2.5D discreto y legible en TV */
+.cf-stage { perspective:1000px; perspective-origin:50% 50%; }
+.cf-track { transform-style:preserve-3d; }
+.cf-item {
+  border:1px solid #ded9cb!important; border-radius:5px!important;
+  background:#f2efe7!important; box-shadow:0 10px 22px rgba(0,0,0,.42)!important;
+  backface-visibility:hidden;
+}
+.cf-item::before, .cf-item::after { display:none!important; content:none!important; }
+.cf-item .cf-tilt, .cf-item:hover .cf-tilt {
+  inset:0!important; border:0!important; border-radius:4px!important;
+  background:#f2efe7!important; box-shadow:none!important; transform:none!important;
+}
+.cf-item .cf-tilt::before, .cf-item .cf-tilt::after { display:none!important; content:none!important; }
+.cf-item img {
+  position:absolute!important; inset:0!important; width:100%!important; height:100%!important;
+  object-fit:contain!important; object-position:center!important;
+  background:#f2efe7!important; box-shadow:none!important;
+}
+.cf-item:not(.is-focus) {
+  filter:brightness(.82) saturate(.88)!important;
+  box-shadow:0 7px 16px rgba(0,0,0,.34)!important;
+}
+.cf-item.is-focus {
+  border-color:#fff8e8!important;
+  box-shadow:0 0 0 1px #fff8e8,0 12px 25px rgba(0,0,0,.48)!important;
+}
+@media (prefers-reduced-motion:reduce) { .cf-item { transition-duration:.01ms!important; } }

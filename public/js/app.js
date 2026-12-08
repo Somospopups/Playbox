@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v037 · 08/12/2026';
+  const PB_VERSION = 'v038 · 08/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -168,8 +168,8 @@
     const stageWidth = stage.clientWidth || stage.getBoundingClientRect().width;
     const cardWidth = items[0].offsetWidth || 170;
     const desktopPresentation = window.matchMedia('(min-width: 761px)').matches;
-    const centerX = stageWidth * (desktopPresentation ? 0.58 : 0.46);
-    const step = Math.min(cardWidth * 0.36, stageWidth * 0.16);
+    const centerX = stageWidth * 0.5;
+    const step = Math.min(cardWidth * 0.48, stageWidth * 0.18);
     const selectedId = currentTileId();
     const selectedIndex = items.findIndex((el) => el.dataset.game === selectedId);
     const sel = selectedIndex >= 0 ? selectedIndex : state.col;
@@ -181,9 +181,9 @@
       const layer = Math.abs(off);
       const isSelected = el.dataset.game === selectedId;
       const visible = layer <= 2;
-      const scale = layer === 0 ? 1.03 : layer === 1 ? 0.87 : 0.73;
-      const turn = off === 0 ? 0 : (off < 0 ? 1 : -1) * (layer === 1 ? 20 : 30);
-      const depth = layer === 0 ? 145 : layer === 1 ? 45 : 0;
+      const scale = layer === 0 ? 1 : layer === 1 ? 0.9 : 0.8;
+      const turn = off === 0 ? 0 : (off < 0 ? 1 : -1) * (layer === 1 ? 12 : 18);
+      const depth = layer === 0 ? 12 : layer === 1 ? 0 : -10;
       const x = off * step;
 
       el.style.left = centerX + 'px';
