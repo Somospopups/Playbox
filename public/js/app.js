@@ -7,7 +7,7 @@
   'use strict';
 
   // Build — debe coincidir con <meta name="pb-build"> en index.html (lo chequea npm test)
-  const PB_VERSION = 'v039 · 08/12/2026';
+  const PB_VERSION = 'v040 · 06/12/2026';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -182,7 +182,8 @@
       const isSelected = el.dataset.game === selectedId;
       const visible = layer <= 2;
       const scale = layer === 0 ? 1.03 : layer === 1 ? 0.87 : 0.73;
-      const turn = off === 0 ? 0 : (off < 0 ? 1 : -1) * (layer === 1 ? 28 : 38);
+      // Rotación espejo: ambas caras vecinas giran hacia el juego enfocado.
+      const turn = off === 0 ? 0 : (off < 0 ? -1 : 1) * (layer === 1 ? 28 : 38);
       const depth = layer === 0 ? 90 : layer === 1 ? 24 : 0;
       const x = off * step;
 
